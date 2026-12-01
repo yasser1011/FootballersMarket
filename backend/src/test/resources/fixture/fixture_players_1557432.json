@@ -1,0 +1,59 @@
+{
+  "get": "fixtures",
+  "parameters": {"id": "1557432"},
+  "errors": [],
+  "results": 1,
+  "response": [
+    {
+      "fixture": {"id": 1557432, "date": "2026-10-18T13:00:00+00:00", "status": {"long": "Match Finished", "short": "FT", "elapsed": 90}},
+      "league": {"id": 39, "name": "Premier League", "season": 2026, "round": "Regular Season - 7"},
+      "teams": {
+        "home": {"id": 63, "name": "Leeds", "winner": null},
+        "away": {"id": 33, "name": "Manchester United", "winner": null}
+      },
+      "goals": {"home": 1, "away": 1},
+      "players": [
+        {
+          "team": {"id": 63, "name": "Leeds", "update": "1970-01-01T00:00:00+00:00"},
+          "players": [
+            {"player": {"id": 19760, "name": "J. Justin"},
+             "statistics": [{"games": {"minutes": 90, "number": 24, "position": "D", "rating": "6.5", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 50739, "name": "B. Aaronson"},
+             "statistics": [{"games": {"minutes": 0, "number": 11, "position": "M", "rating": "0", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 18901, "name": "S. Longstaff"},
+             "statistics": [{"games": {"minutes": 9, "number": 8, "position": "M", "rating": "6.24", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 271350, "name": "T. Muharemović"},
+             "statistics": [{"games": {"minutes": 90, "number": 5, "position": "D", "rating": "7.17", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 1, "saves": 0}}]},
+            {"player": {"id": 18766, "name": "D. Calvert-Lewin"},
+             "statistics": [{"games": {"minutes": 90, "number": 9, "position": "F", "rating": "7.96", "captain": false, "substitute": false},
+                             "goals": {"total": 1, "conceded": null, "assists": 0, "saves": 0}}]}
+          ]
+        },
+        {
+          "team": {"id": 33, "name": "Manchester United", "update": "1970-01-01T00:00:00+00:00"},
+          "players": [
+            {"player": {"id": 532, "name": "M. de Ligt"},
+             "statistics": [{"games": {"minutes": 0, "number": 4, "position": "D", "rating": "0", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 1485, "name": "Bruno Fernandes"},
+             "statistics": [{"games": {"minutes": 90, "number": 8, "position": "M", "rating": "6.28", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 20589, "name": "B. Mbeumo"},
+             "statistics": [{"games": {"minutes": 90, "number": 19, "position": "F", "rating": "7.44", "captain": false, "substitute": false},
+                             "goals": {"total": 1, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 2467, "name": "Lisandro Martínez"},
+             "statistics": [{"games": {"minutes": 45, "number": 6, "position": "D", "rating": "5.95", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]},
+            {"player": {"id": 1165, "name": "Matheus Cunha"},
+             "statistics": [{"games": {"minutes": 6, "number": 10, "position": "F", "rating": "6.48", "captain": false, "substitute": false},
+                             "goals": {"total": 0, "conceded": null, "assists": 0, "saves": 0}}]}
+          ]
+        }
+      ]
+    }
+  ]
+}

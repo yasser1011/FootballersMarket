@@ -41,6 +41,32 @@ class FixtureResponseDtoTest {
         assertThat(block.players().get(1).statistics().get(0).games().minutes()).isZero();
     }
 
+    // a real response, trimmed to ten players: Leeds 1-1 Manchester United, 18 Oct 2026
+    @Test
+    void shouldReadARealFixtureResponsesPlayers() throws Exception {
+        FixtureResponseDto dto;
+        try (var json = getClass().getResourceAsStream("/fixture/fixture_players_1557432.json")) {
+            dto = objectMapper.readValue(json, FixtureResponseDto.class);
+        }
+
+        var leeds = dto.response()[0].players().get(0);
+        var manUnited = dto.response()[0].players().get(1);
+        assertThat(leeds.team().id()).isEqualTo(63L);
+        // both name shapes come in one match: the pending player job searches 365 with either
+        assertThat(manUnited.players()).extracting(entry -> entry.player().name())
+                .contains("M. de Ligt", "Bruno Fernandes", "Lisandro Martínez");
+
+        // an unused sub: 0 minutes and rating "0" -- and substitute is false, like everyone's, so
+        // minutes is the only way to tell he did not play
+        var aaronson = leeds.players().get(1).statistics().get(0).games();
+        assertThat(aaronson.minutes()).isZero();
+        assertThat(FixtureApiMapping.appeared(aaronson)).isFalse();
+        // on for the last 9 minutes: he played
+        var longstaff = leeds.players().get(2).statistics().get(0).games();
+        assertThat(FixtureApiMapping.appeared(longstaff)).isTrue();
+        assertThat(FixtureApiMapping.matchRating(longstaff)).isEqualTo(6.24);
+    }
+
     @Test
     void shouldSeeNoErrorsWhenTheApiSendsAnEmptyArray() throws Exception {
         FixtureResponseDto dto = objectMapper.readValue("{\"errors\": [], \"response\": []}", FixtureResponseDto.class);

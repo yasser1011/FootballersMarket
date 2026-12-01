@@ -22,6 +22,10 @@ public class PendingPlayer {
     private Long teamId;
     private Long firstSeenFixtureId;
     private Instant firstSeenAt;
+    // set when the pending player job could not create him (no or ambiguous 365 match, 365 details
+    // missing): the job skips him from then on, until someone clears failedAt after a look
+    private Instant failedAt;
+    private String failureReason;
 
     public PendingPlayer() {}
 
@@ -51,5 +55,18 @@ public class PendingPlayer {
 
     public Instant getFirstSeenAt() {
         return firstSeenAt;
+    }
+
+    public Instant getFailedAt() {
+        return failedAt;
+    }
+
+    public String getFailureReason() {
+        return failureReason;
+    }
+
+    public void markFailed(Instant at, String reason) {
+        this.failedAt = at;
+        this.failureReason = reason;
     }
 }

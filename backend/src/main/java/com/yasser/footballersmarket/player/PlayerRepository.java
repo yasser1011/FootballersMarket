@@ -99,6 +99,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 
     Player findFirstBySofascoreId(Integer sofascoreId);
 
+
     List<Player> findBySofascoreIdIn(List<Integer> sofascoreIds);
 
     Player findOneByIdAndSofascoreId(Long playerId, Integer sofascoreId);

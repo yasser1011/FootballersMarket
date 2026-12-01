@@ -300,8 +300,13 @@ public class PlayerStatsUpdateService implements FixtureFinishedHandler {
         return (rating * games + matchRating) / (games + 1);
     }
 
-    // insert-if-absent: a player seen in several fixtures before the job creates him is still one row
-    private int queueUnknownPlayers(List<Appearance> unknown, Fixture fixture) {
+    // insert-if-absent: a player seen in several fixtures before the job creates him is still one row.
+    // only players who played: an unused sub (often an academy kid 365 does not know yet) would just
+    // be flagged by the job; he is queued on his debut instead
+    private int queueUnknownPlayers(List<Appearance> unknownInSquad, Fixture fixture) {
+        List<Appearance> unknown = unknownInSquad.stream()
+                .filter(appearance -> FixtureApiMapping.appeared(appearance.games()))
+                .toList();
         if (unknown.isEmpty()) return 0;
 
         Set<Long> alreadyPending = pendingPlayerRepository.findAllById(

@@ -219,6 +219,17 @@ class PlayerStatsUpdateServiceTest {
     }
 
     @Test
+    void shouldNotQueueAnUnknownUnusedSub() {
+        Fixture fixture = givenLeagueFixture();
+        givenKnownPlayers();
+
+        // on the bench, never came on: the api sends him with 0 minutes and rating "0"
+        service.onFixtureFinished(fixture, result(entry(NEW_SIGNING_ID, 0, "0", 0, 0)));
+
+        verify(pendingPlayerRepository, never()).saveAll(anyList());
+    }
+
+    @Test
     void shouldNotQueueAPlayerWhoIsAlreadyPending() {
         Fixture fixture = givenLeagueFixture();
         givenKnownPlayers();

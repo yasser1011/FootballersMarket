@@ -205,13 +205,15 @@ public class ScoresService {
         );
     }
 
-    private String simplifyPlayerNameForSearchRequest(String playerName){
+    // "B. Mbeumo" -> "Mbeumo": the initial alone does not help the search. only the space after the
+    // dot goes -- one inside the surname stays ("M. de Ligt" -> "de Ligt", not "deLigt", which 365
+    // does not find)
+    static String simplifyPlayerNameForSearchRequest(String playerName){
         playerName = Unidecode.decode(playerName);
 
         if(playerName.contains(".")){
             String[] splitName = playerName.split("\\.");
-            String s = splitName[splitName.length - 1];
-            return s.replaceAll("\\s", "");
+            return splitName[splitName.length - 1].trim();
         }
         return playerName;
     }
