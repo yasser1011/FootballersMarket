@@ -121,7 +121,7 @@ class PendingPlayerWriterIntegrationTest extends BaseIntegrationTest {
     // ---- helpers ----
 
     private PendingPlayer givenPending() {
-        return pendingPlayerRepository.save(new PendingPlayer(RAPID_ID, "J. Justin", 63L, 1557432L, Instant.now()));
+        return pendingPlayerRepository.save(new PendingPlayer(RAPID_ID, "J. Justin", 63L, 1557432L, Instant.now(), 0, 0, 6.5));
     }
 
     // bought from search before we knew him: random id, a stale league row, and a CL row

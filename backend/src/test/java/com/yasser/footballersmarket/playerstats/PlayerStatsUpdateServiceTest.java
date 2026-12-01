@@ -214,6 +214,11 @@ class PlayerStatsUpdateServiceTest {
         assertThat(pending.getId()).isEqualTo(NEW_SIGNING_ID);
         assertThat(pending.getTeamId()).isEqualTo(ARSENAL_ID);
         assertThat(pending.getFirstSeenFixtureId()).isEqualTo(FIXTURE_ID);
+        // the match that queued him is kept: his base when the job creates him
+        PlayerLeagueStats firstMatch = pending.firstMatchStats();
+        assertThat(firstMatch.getTotalNumOfGames()).isEqualTo(1);
+        assertThat(firstMatch.getRating()).isEqualTo(6.8);
+        assertThat(firstMatch.getGoals()).isZero();
         // never created from a lineup: there is not enough data to build a player
         verify(leagueStatsRepository, never()).saveAll(anyList());
     }
@@ -234,7 +239,7 @@ class PlayerStatsUpdateServiceTest {
         Fixture fixture = givenLeagueFixture();
         givenKnownPlayers();
         when(pendingPlayerRepository.findAllById(any())).thenReturn(List.of(
-                new PendingPlayer(NEW_SIGNING_ID, "New Signing", ARSENAL_ID, 1L, Instant.now())));
+                new PendingPlayer(NEW_SIGNING_ID, "New Signing", ARSENAL_ID, 1L, Instant.now(), 0, 0, 6.8)));
 
         service.onFixtureFinished(fixture, result(entry(NEW_SIGNING_ID, 70, "6.8", 0, 0)));
 

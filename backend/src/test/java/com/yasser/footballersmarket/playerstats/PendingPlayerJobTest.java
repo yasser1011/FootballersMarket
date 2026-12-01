@@ -4,6 +4,8 @@ import com.yasser.footballersmarket.fixture.Team;
 import com.yasser.footballersmarket.fixture.TeamRepository;
 import com.yasser.footballersmarket.player.Player;
 import com.yasser.footballersmarket.player.PlayerRepository;
+import com.yasser.footballersmarket.rapidapi.RapidPlayerSeasonClient;
+import com.yasser.footballersmarket.rapidapi.dto.PlayerStats;
 import com.yasser.footballersmarket.scores365.ScoresService;
 import com.yasser.footballersmarket.scores365.dto.PlayerDetailsDto;
 import com.yasser.footballersmarket.sofascore.dto.SearchPlayerEntity;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.contains;
@@ -50,11 +53,16 @@ class PendingPlayerJobTest {
     @Mock
     private PendingPlayerWriter writer;
 
+    @Mock
+    private TransferWindow transferWindow;          // outside the window unless a test says so
+    @Mock
+    private RapidPlayerSeasonClient rapidPlayerSeasonClient;
     private PendingPlayerJob job;
 
     @BeforeEach
     void setUp() {
-        job = new PendingPlayerJob(pendingPlayerRepository, playerRepository, teamRepository, scoresService, writer);
+        job = new PendingPlayerJob(pendingPlayerRepository, playerRepository, teamRepository, scoresService, writer,
+                transferWindow, rapidPlayerSeasonClient);
         lenient().when(teamRepository.findById(LEEDS)).thenReturn(Optional.of(new Team(LEEDS, "Leeds", null)));
         lenient().when(playerRepository.findById(any())).thenReturn(Optional.empty());
     }
@@ -66,7 +74,7 @@ class PendingPlayerJobTest {
         PendingPlayer pending = pending("J. Justin");
         // the real search for "Justin": a namesake at another club comes first
         givenSearch("J. Justin", result(99, "Justin Kluivert", "Bournemouth"), result(EXTERNAL_ID, "James Justin", "Leeds United"));
-        givenDetails(EXTERNAL_ID, 7.1);
+        givenDetails(EXTERNAL_ID);
 
         job.process(pending);
 
@@ -110,7 +118,7 @@ class PendingPlayerJobTest {
 
     @Test
     void shouldFlagHimWhenHisClubIsNotInTheTeamTable() {
-        PendingPlayer pending = new PendingPlayer(RAPID_ID, "J. Justin", 777L, 1L, Instant.now());
+        PendingPlayer pending = pending(RAPID_ID, "J. Justin", 777L);
         when(teamRepository.findById(777L)).thenReturn(Optional.empty());
 
         job.process(pending);
@@ -122,10 +130,10 @@ class PendingPlayerJobTest {
     // ---- the player he becomes ----
 
     @Test
-    void shouldCreateAFixturePlayerFrom365sCurrentData() {
+    void shouldCreateAFixturePlayerFrom365sDetails() {
         PendingPlayer pending = pending("J. Justin");
         givenSearch("J. Justin", result(EXTERNAL_ID, "James Justin", "Leeds United"));
-        givenDetails(EXTERNAL_ID, 7.1);
+        givenDetails(EXTERNAL_ID);
         when(scoresService.playerPhotoUrl(EXTERNAL_ID)).thenReturn("photo");
         when(scoresService.clubPhotoUrl(5)).thenReturn("badge");
 
@@ -143,28 +151,90 @@ class PendingPlayerJobTest {
         assertThat(created.getPosition()).isEqualTo("Defender");
         assertThat(created.getPhotoUrl()).isEqualTo("photo");
         assertThat(created.getClubPhotoUrl()).isEqualTo("badge");
-        assertThat(created.getLeagueStats().getRating()).isEqualTo(7.1);
         assertThat(created.getLeagueStats().getPlayer()).isSameAs(created);
+        // outside the winter window: no rapid request
+        verifyNoInteractions(rapidPlayerSeasonClient);
     }
 
+    // ---- the winter transfer window ----
+
+    // signed from Benfica in January: his Portugal league, cup and CL games and his Leeds debut all
+    // go into his league row, the rating weighted by games
     @Test
-    void shouldCreateHimWithoutLeagueStatsWhen365HasNone() {
+    void shouldTakeHisWholeRapidSeasonInTheWinterWindow() {
         PendingPlayer pending = pending("J. Justin");
         givenSearch("J. Justin", result(EXTERNAL_ID, "James Justin", "Leeds United"));
-        PlayerDetailsDto details = details();
-        when(details.getLeagueStats()).thenReturn(null);
-        when(scoresService.fetchPlayerEntityFromExternalService(EXTERNAL_ID)).thenReturn(details);
+        givenDetails(EXTERNAL_ID);
+        when(transferWindow.isWinterWindowNow()).thenReturn(true);
+        when(rapidPlayerSeasonClient.fetchSeasonEntries(RAPID_ID)).thenReturn(List.of(
+                new PlayerStats("Benfica", 18, "Defender", "7.4", 5, 2),
+                new PlayerStats("Benfica", 6, "Defender", "7.0", 1, null),
+                new PlayerStats("Benfica", 0, "Defender", null, null, null),     // a cup squad he never played in
+                new PlayerStats("Leeds", 1, "Defender", "6.5", 0, 0)));
 
         job.process(pending);
 
-        assertThat(createdPlayer(pending).getLeagueStats()).isNull();
+        PlayerLeagueStats stats = createdPlayer(pending).getLeagueStats();
+        assertThat(stats.getTotalNumOfGames()).isEqualTo(25);
+        assertThat(stats.getGoals()).isEqualTo(6);
+        assertThat(stats.getAssists()).isEqualTo(2);
+        assertThat(stats.getRating()).isCloseTo((18 * 7.4 + 6 * 7.0 + 6.5) / 25, within(1e-9));
+    }
+
+    @Test
+    void shouldStartFromTheMatchThatQueuedHimWhenRapidShowsNoGameYet() {
+        PendingPlayer pending = queuedAfter(1, 0, 6.5);
+        givenSearch("J. Justin", result(EXTERNAL_ID, "James Justin", "Leeds United"));
+        givenDetails(EXTERNAL_ID);
+        when(transferWindow.isWinterWindowNow()).thenReturn(true);
+        when(rapidPlayerSeasonClient.fetchSeasonEntries(RAPID_ID)).thenReturn(List.of());
+
+        job.process(pending);
+
+        PlayerLeagueStats stats = createdPlayer(pending).getLeagueStats();
+        assertThat(stats.getTotalNumOfGames()).isEqualTo(1);
+        assertThat(stats.getGoals()).isEqualTo(1);
+        assertThat(stats.getRating()).isEqualTo(6.5);
+    }
+
+    // ---- outside the window ----
+
+    // his first game with us: the match that queued him is his base, not 365's numbers
+    @Test
+    void shouldStartFromTheMatchThatQueuedHimOutsideTheWindow() {
+        PendingPlayer pending = queuedAfter(0, 1, 7.3);
+        givenSearch("J. Justin", result(EXTERNAL_ID, "James Justin", "Leeds United"));
+        givenDetails(EXTERNAL_ID);
+
+        job.process(pending);
+
+        PlayerLeagueStats stats = createdPlayer(pending).getLeagueStats();
+        assertThat(stats.getTotalNumOfGames()).isEqualTo(1);
+        assertThat(stats.getAssists()).isEqualTo(1);
+        assertThat(stats.getRating()).isEqualTo(7.3);
+        verify(scoresService, never()).createLeagueStatsDto(any());
+        verifyNoInteractions(rapidPlayerSeasonClient);
+    }
+
+    @Test
+    void shouldStopTheRunWithoutFlaggingWhenRapidIsDownInTheWinterWindow() {
+        PendingPlayer pending = pending("J. Justin");
+        givenSearch("J. Justin", result(EXTERNAL_ID, "James Justin", "Leeds United"));
+        givenDetails(EXTERNAL_ID);
+        when(transferWindow.isWinterWindowNow()).thenReturn(true);
+        when(rapidPlayerSeasonClient.fetchSeasonEntries(RAPID_ID)).thenReturn(null);
+
+        assertThat(job.process(pending)).isFalse();
+
+        verify(writer, never()).create(any(), any());
+        verify(writer, never()).markFailed(any(), any());
     }
 
     @Test
     void shouldReKeyAPlaceholderSomeoneBoughtFromSearch() {
-        PendingPlayer pending = pending("J. Justin");
+        PendingPlayer pending = queuedAfter(0, 0, 7.1);
         givenSearch("J. Justin", result(EXTERNAL_ID, "James Justin", "Leeds United"));
-        givenDetails(EXTERNAL_ID, 7.1);
+        givenDetails(EXTERNAL_ID);
         Player placeholder = new Player(4829105736L, EXTERNAL_ID, "James Justin", null, "", "Leeds United", "sofascore_buy");
         when(playerRepository.findFirstBySofascoreId(EXTERNAL_ID)).thenReturn(placeholder);
 
@@ -172,7 +242,7 @@ class PendingPlayerJobTest {
 
         ArgumentCaptor<Player> player = ArgumentCaptor.forClass(Player.class);
         verify(writer).createFromPlaceholder(eq(pending), player.capture(), eq(4829105736L));
-        // 365's current stats, not the placeholder's copy
+        // the match that queued him, not the placeholder's copy
         assertThat(player.getValue().getLeagueStats().getRating()).isEqualTo(7.1);
         verify(writer, never()).create(any(), any());
     }
@@ -222,7 +292,7 @@ class PendingPlayerJobTest {
     @Test
     void shouldStopTheRunWithoutFlaggingAnyoneWhen365SearchIsDown() {
         PendingPlayer first = pending("J. Justin");
-        PendingPlayer second = new PendingPlayer(2L, "B. Mbeumo", LEEDS, 1L, Instant.now());
+        PendingPlayer second = pending(2L, "B. Mbeumo", LEEDS);
         when(pendingPlayerRepository.findByFailedAtIsNullOrderByFirstSeenAtAsc()).thenReturn(List.of(first, second));
         when(scoresService.searchByPlayerName("J. Justin")).thenReturn(null);
 
@@ -235,11 +305,11 @@ class PendingPlayerJobTest {
     @Test
     void shouldFlagAnUnexpectedErrorAndCarryOnWithTheNextPlayer() {
         PendingPlayer first = pending("J. Justin");
-        PendingPlayer second = new PendingPlayer(2L, "B. Mbeumo", LEEDS, 1L, Instant.now());
+        PendingPlayer second = pending(2L, "B. Mbeumo", LEEDS);
         when(pendingPlayerRepository.findByFailedAtIsNullOrderByFirstSeenAtAsc()).thenReturn(List.of(first, second));
         when(scoresService.searchByPlayerName("J. Justin")).thenThrow(new IllegalStateException("boom"));
         givenSearch("B. Mbeumo", result(EXTERNAL_ID, "Bryan Mbeumo", "Leeds United"));
-        givenDetails(EXTERNAL_ID, 7.4);
+        givenDetails(EXTERNAL_ID);
 
         job.run();
 
@@ -249,8 +319,17 @@ class PendingPlayerJobTest {
 
     // ---- helpers ----
 
+    // queued after a goalless 6.5 match
     private PendingPlayer pending(String lineupName) {
-        return new PendingPlayer(RAPID_ID, lineupName, LEEDS, 1L, Instant.now());
+        return pending(RAPID_ID, lineupName, LEEDS);
+    }
+
+    private PendingPlayer pending(Long id, String lineupName, Long teamId) {
+        return new PendingPlayer(id, lineupName, teamId, 1L, Instant.now(), 0, 0, 6.5);
+    }
+
+    private PendingPlayer queuedAfter(int goals, int assists, double rating) {
+        return new PendingPlayer(RAPID_ID, "J. Justin", LEEDS, 1L, Instant.now(), goals, assists, rating);
     }
 
     private SearchPlayerEntity result(Integer id, String name, String club) {
@@ -261,12 +340,8 @@ class PendingPlayerJobTest {
         when(scoresService.searchByPlayerName(lineupName)).thenReturn(List.of(results));
     }
 
-    private void givenDetails(Integer externalId, double rating) {
+    private void givenDetails(Integer externalId) {
         PlayerDetailsDto details = details();
-        com.yasser.footballersmarket.scores365.dto.PlayerLeagueStats external =
-                mock(com.yasser.footballersmarket.scores365.dto.PlayerLeagueStats.class);
-        when(details.getLeagueStats()).thenReturn(external);
-        when(scoresService.createLeagueStatsDto(external)).thenReturn(new PlayerLeagueStats(1, 0, 9, rating));
         when(scoresService.fetchPlayerEntityFromExternalService(externalId)).thenReturn(details);
     }
 

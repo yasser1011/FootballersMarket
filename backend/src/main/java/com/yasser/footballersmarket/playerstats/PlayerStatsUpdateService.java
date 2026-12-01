@@ -319,7 +319,8 @@ public class PlayerStatsUpdateService implements FixtureFinishedHandler {
         List<PendingPlayer> toQueue = unknown.stream()
                 .filter(appearance -> !alreadyPending.contains(appearance.playerId()))
                 .map(appearance -> new PendingPlayer(appearance.playerId(), appearance.name(),
-                        appearance.teamId(), fixture.getId(), now))
+                        appearance.teamId(), fixture.getId(), now, goals(appearance), assists(appearance),
+                        FixtureApiMapping.matchRating(appearance.games())))
                 .toList();
 
         if (!toQueue.isEmpty()) pendingPlayerRepository.saveAll(toQueue);

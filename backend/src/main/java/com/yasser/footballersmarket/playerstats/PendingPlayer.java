@@ -26,15 +26,29 @@ public class PendingPlayer {
     // missing): the job skips him from then on, until someone clears failedAt after a look
     private Instant failedAt;
     private String failureReason;
+    // what he did in the fixture that queued him: his first game with us, so his base when he is
+    // created (unless the winter window gives his whole season)
+    private Integer firstMatchGoals;
+    private Integer firstMatchAssists;
+    private Double firstMatchRating;
 
     public PendingPlayer() {}
 
-    public PendingPlayer(Long id, String name, Long teamId, Long firstSeenFixtureId, Instant firstSeenAt) {
+    public PendingPlayer(Long id, String name, Long teamId, Long firstSeenFixtureId, Instant firstSeenAt,
+                         Integer firstMatchGoals, Integer firstMatchAssists, Double firstMatchRating) {
         this.id = id;
         this.name = name;
         this.teamId = teamId;
         this.firstSeenFixtureId = firstSeenFixtureId;
         this.firstSeenAt = firstSeenAt;
+        this.firstMatchGoals = firstMatchGoals;
+        this.firstMatchAssists = firstMatchAssists;
+        this.firstMatchRating = firstMatchRating;
+    }
+
+    // one game: the fixture that queued him
+    public PlayerLeagueStats firstMatchStats() {
+        return new PlayerLeagueStats(firstMatchGoals, firstMatchAssists, 1, firstMatchRating);
     }
 
     public Long getId() {
