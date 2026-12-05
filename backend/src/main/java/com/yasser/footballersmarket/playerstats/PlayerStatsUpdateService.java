@@ -315,11 +315,12 @@ public class PlayerStatsUpdateService implements FixtureFinishedHandler {
                 .map(PendingPlayer::getId)
                 .collect(Collectors.toSet());
 
+        // this match is his base: one game
         Instant now = Instant.now();
         List<PendingPlayer> toQueue = unknown.stream()
                 .filter(appearance -> !alreadyPending.contains(appearance.playerId()))
                 .map(appearance -> new PendingPlayer(appearance.playerId(), appearance.name(),
-                        appearance.teamId(), fixture.getId(), now, goals(appearance), assists(appearance),
+                        appearance.teamId(), fixture.getId(), now, goals(appearance), assists(appearance), 1,
                         FixtureApiMapping.matchRating(appearance.games())))
                 .toList();
 

@@ -10,6 +10,7 @@ import java.util.Map;
 public class PlayersApiResponse {
     private List<PlayerResponse> response;
     private Integer totalNoOfPages;
+    private Integer currentPage;
     @JsonProperty("errors")
     private JsonNode errors;
 
@@ -27,6 +28,11 @@ public class PlayersApiResponse {
     @JsonProperty("paging")
     private void getPages(Map<String, Object> pagingObj) {
         this.totalNoOfPages = (Integer) pagingObj.get("total");
+        this.currentPage = (Integer) pagingObj.get("current");
+    }
+
+    public Integer getCurrentPage() {
+        return currentPage;
     }
 
     public List<PlayerResponse> getResponse() {

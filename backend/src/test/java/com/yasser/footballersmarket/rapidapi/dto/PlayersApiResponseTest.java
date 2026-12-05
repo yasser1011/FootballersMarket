@@ -21,19 +21,33 @@ class PlayersApiResponseTest {
                 {"errors": [], "paging": {"current": 1, "total": 1}, "response": [{
                   "player": {"id": 19760, "name": "J. Justin"},
                   "statistics": [
-                    {"team": {"id": 211, "name": "Benfica"}, "games": {"appearences": 18, "position": "Defender", "rating": "7.4"},
+                    {"team": {"id": 211, "name": "Benfica"}, "league": {"id": 94, "name": "Primeira Liga"},
+                     "games": {"appearences": 18, "position": "Defender", "rating": "7.4"},
                      "goals": {"total": 5, "assists": 2}},
-                    {"team": {"id": 63, "name": "Leeds"}, "games": {"appearences": 1, "position": "Defender", "rating": "6.5"},
+                    {"team": {"id": 63, "name": "Leeds"}, "league": {"id": 39, "name": "Premier League"},
+                     "games": {"appearences": 1, "position": "Defender", "rating": "6.5"},
                      "goals": {"total": 0, "assists": null}}
                   ]}]}
                 """, PlayersApiResponse.class);
 
         assertThat(dto.hasErrors()).isFalse();
         assertThat(dto.getResponse().get(0).getStatistics())
-                .extracting(PlayerStats::getTeam, PlayerStats::getNumOfGames, PlayerStats::getRating)
+                .extracting(PlayerStats::getTeamId, PlayerStats::getTeam, PlayerStats::getLeagueId,
+                        PlayerStats::getNumOfGames, PlayerStats::getRating)
                 .containsExactly(
-                        org.assertj.core.groups.Tuple.tuple("Benfica", 18, "7.4"),
-                        org.assertj.core.groups.Tuple.tuple("Leeds", 1, "6.5"));
+                        org.assertj.core.groups.Tuple.tuple(211L, "Benfica", 94L, 18, "7.4"),
+                        org.assertj.core.groups.Tuple.tuple(63L, "Leeds", 39L, 1, "6.5"));
+    }
+
+    // a league's players, a page at a time: the seed resumes from the page it reached
+    @Test
+    void shouldReadThePaging() throws Exception {
+        PlayersApiResponse dto = objectMapper.readValue(
+                "{\"errors\": [], \"paging\": {\"current\": 3, \"total\": 32}, \"response\": []}",
+                PlayersApiResponse.class);
+
+        assertThat(dto.getCurrentPage()).isEqualTo(3);
+        assertThat(dto.getTotalNoOfPages()).isEqualTo(32);
     }
 
     @Test
