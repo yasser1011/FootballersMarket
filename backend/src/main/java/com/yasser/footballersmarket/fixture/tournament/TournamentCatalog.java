@@ -13,11 +13,11 @@ import java.util.Map;
 public class TournamentCatalog {
 
     // English, Spanish, Italian, German, French, Champions League
-    private static final Long SPANISH_LEAGUE_ID = 140L;
-    private static final Long ENGLISH_LEAGUE_ID = 39L;
-    private static final Long ITALIAN_LEAGUE_ID = 135L;
-    private static final Long FRENCH_LEAGUE_ID = 61L;
-    private static final Long GERMAN_LEAGUE_ID = 78L;
+    public static final Long SPANISH_LEAGUE_ID = 140L;
+    public static final Long ENGLISH_LEAGUE_ID = 39L;
+    public static final Long ITALIAN_LEAGUE_ID = 135L;
+    public static final Long FRENCH_LEAGUE_ID = 61L;
+    public static final Long GERMAN_LEAGUE_ID = 78L;
     public static final Long CHAMPIONS_LEAGUE_ID = 2L;
 
     private static final Long LIVERPOOL_ID = 40L;

@@ -119,7 +119,7 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
             "\tp.photo_url as photoUrl, p.club_photo_url as clubPhotoUrl, p.updated_by as updatedBy,\n" +
             "COALESCE(pcl.goals, 0) + COALESCE(pl.goals, 0) as total_goals,\n" +
             "COALESCE(pcl.assists, 0) + COALESCE(pl.assists, 0) as total_assists,\n" +
-            "case when pcl.rating is null and pl.rating is null then 0\n" +
+            "case when pcl.rating is null and pl.rating is null then 6.5\n" +   // ClubPriceCalculator.NO_RATING_YET
             "when pcl.rating is null then pl.rating\n" +
             "when pl.rating is null then pcl.rating\n" +
             "else cast((pl.rating + pcl.rating) as numeric) / 2\n" +

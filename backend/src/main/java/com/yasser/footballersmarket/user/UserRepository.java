@@ -33,7 +33,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "\t\tselect pu.player_id, u.id as user_id, u.username, p.date_of_birth, u.points,\n" +
             "\t\tCOALESCE(pcl.goals, 0) + COALESCE(pl.goals, 0) as total_goals,\n" +
             "\t\tCOALESCE(pcl.assists, 0) + COALESCE(pl.assists, 0) as total_assists,\n" +
-            "\t\tcase when pcl.rating is null and pl.rating is null then 0\n" +
+            "\t\tcase when pcl.rating is null and pl.rating is null then 6.5\n" +   // ClubPriceCalculator.NO_RATING_YET
             "\t\twhen pcl.rating is null then pl.rating\n" +
             "\t\twhen pl.rating is null then pcl.rating\n" +
             "\t\telse cast((pl.rating + pcl.rating) as numeric) / 2\n" +
@@ -62,7 +62,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
             "\t\tp.date_of_birth, p.sofascore_id, p.updated_by, u.points, p.missed_matches,\n" +
             "\t\tCOALESCE(pcl.goals, 0) + COALESCE(pl.goals, 0) as total_goals,\n" +
             "\t\tCOALESCE(pcl.assists, 0) + COALESCE(pl.assists, 0) as total_assists,\n" +
-            "\t\tcase when pcl.rating is null and pl.rating is null then 0\n" +
+            "\t\tcase when pcl.rating is null and pl.rating is null then 6.5\n" +   // ClubPriceCalculator.NO_RATING_YET
             "\t\twhen pcl.rating is null then pl.rating\n" +
             "\t\twhen pl.rating is null then pcl.rating\n" +
             "\t\telse cast((pl.rating + pcl.rating) as numeric) / 2\n" +

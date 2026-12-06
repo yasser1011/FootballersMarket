@@ -13,6 +13,10 @@ public final class ClubPriceCalculator {
 
     // age used when a player has no recorded date of birth (neutral: keeps normal weights)
     private static final int DEFAULT_AGE = 28;
+    // rating used when a player has none yet (no game this season, or the season seed not at his
+    // league yet): priced as an ordinary player, not as one rated 0. no real rating is 0. the
+    // ranking queries pass the same value to fn_get_price
+    static final double NO_RATING_YET = 6.5;
 
     public static Integer calculate(LocalDate dateOfBirth, Double avgRating) {
         final int offsetValue = 100;
@@ -25,7 +29,7 @@ public final class ClubPriceCalculator {
             ratingWeight = 0.45;
         }
 
-        double rating = avgRating == null ? 0.0 : avgRating;
+        double rating = (avgRating == null || avgRating <= 0) ? NO_RATING_YET : avgRating;
 
         double ageComponent = Math.pow(1.0 / age, 3) * ageWeight * 100_000 * offsetValue;
         double ratingComponent = Math.pow(rating, 1.1) * ratingWeight * offsetValue;

@@ -200,6 +200,22 @@ class SeasonSeedJobTest {
         verifyNoInteractions(resolver);
     }
 
+    // rapid gave his games but no team: skipped, and the rest of the page still written
+    @Test
+    void shouldSkipANewPlayerWithNoTeamAndWriteTheRestOfThePage() {
+        givenPages(PREMIER_LEAGUE, page(1, 1,
+                rapidPlayer(7L, "No Team", entry(null, null, PREMIER_LEAGUE, 3, "6.9", 0, 0)),
+                someone(8L, PREMIER_LEAGUE)));
+
+        job(60).run();
+
+        SeedPage written = writtenPage(PREMIER_LEAGUE, 1, 1);
+        assertThat(written.getUpdates()).extracting(SeedPage.Update::playerId).containsExactly(8L);
+        assertThat(written.getCreates()).isEmpty();
+        assertThat(written.getFlagged()).isEmpty();
+        verifyNoInteractions(resolver);
+    }
+
     // ---- the champions league ----
 
     @Test

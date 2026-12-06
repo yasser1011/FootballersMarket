@@ -35,7 +35,8 @@ class ClubPriceCalculatorTest {
     void matchesOriginalFormulaAcrossTheRealisticInputSpace() {
         for (int age = 17; age <= 40; age++) {
             LocalDate dob = LocalDate.now().minusYears(age).minusDays(40);
-            for (double rating = 0.0; rating <= 9.0; rating += 0.25) {
+            // real ratings only: 0 means none yet, see below
+            for (double rating = 1.0; rating <= 9.0; rating += 0.25) {
                 int expected = originalFormula(dob, rating);
                 assertThat(ClubPriceCalculator.calculate(dob, rating))
                         .as("age %s rating %s", age, rating)
@@ -44,11 +45,13 @@ class ClubPriceCalculatorTest {
         }
     }
 
+    // no rating yet (null, or the 0.0 getAvgRating gives when both ratings are null): priced as 6.5
     @Test
-    void nullRatingBehavesLikeZero() {
-        LocalDate dob = LocalDate.now().minusYears(25);
-        assertThat(ClubPriceCalculator.calculate(dob, null))
-                .isEqualTo(ClubPriceCalculator.calculate(dob, 0.0));
+    void noRatingYetIsPricedAsSixPointFive() {
+        LocalDate dob = LocalDate.now().minusYears(25).minusDays(40);
+        int asSixPointFive = originalFormula(dob, 6.5);
+        assertThat(ClubPriceCalculator.calculate(dob, null)).isEqualTo(asSixPointFive);
+        assertThat(ClubPriceCalculator.calculate(dob, 0.0)).isEqualTo(asSixPointFive);
     }
 
     @Test

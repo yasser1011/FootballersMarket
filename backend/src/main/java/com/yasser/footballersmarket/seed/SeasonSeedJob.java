@@ -29,6 +29,11 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.CHAMPIONS_LEAGUE_ID;
+import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.ENGLISH_LEAGUE_ID;
+import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.FRENCH_LEAGUE_ID;
+import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.GERMAN_LEAGUE_ID;
+import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.ITALIAN_LEAGUE_ID;
+import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.SPANISH_LEAGUE_ID;
 
 // this season's base stats for every player in the leagues we track, from rapid's /players a league
 // at a time. the fixtures add each match on top from then on. one-shot: on while seed.enabled, until
@@ -48,9 +53,10 @@ import static com.yasser.footballersmarket.fixture.tournament.TournamentCatalog.
 // 06:00 Istanbul: last night's matches are applied by then and nothing kicks off before midday
 @Component
 public class SeasonSeedJob {
-    // premier league, la liga, serie a, bundesliga, ligue 1
-    static final List<Long> LEAGUES = List.of(39L, 140L, 135L, 78L, 61L);
-    static final List<Long> LEAGUE_ORDER = List.of(39L, 140L, 135L, 78L, 61L, CHAMPIONS_LEAGUE_ID);
+    static final List<Long> LEAGUES = List.of(ENGLISH_LEAGUE_ID, SPANISH_LEAGUE_ID, ITALIAN_LEAGUE_ID,
+            GERMAN_LEAGUE_ID, FRENCH_LEAGUE_ID);
+    static final List<Long> LEAGUE_ORDER = List.of(ENGLISH_LEAGUE_ID, SPANISH_LEAGUE_ID, ITALIAN_LEAGUE_ID,
+            GERMAN_LEAGUE_ID, FRENCH_LEAGUE_ID, CHAMPIONS_LEAGUE_ID);
     private static final Logger logger = LoggerFactory.getLogger(SeasonSeedJob.class);
 
     private final boolean enabled;
@@ -207,6 +213,12 @@ public class SeasonSeedJob {
             if (championsLeague) continue;
 
             String name = rapidPlayer.getPlayer().getName();
+            if (clubs.isEmpty()) {
+                // games in the league but no team id: nothing to search 365 with. skipped, not thrown,
+                // or this page would fail the same way every day
+                logger.warn("season seed: player {} has games in league {} but no team, skipped", rapidId, leagueId);
+                continue;
+            }
             if (clubs.size() > 1) {
                 // which of them is he at now? the search needs his club
                 seedPage.getFlagged().add(flagged(rapidId, name, clubs.get(0), stats,
