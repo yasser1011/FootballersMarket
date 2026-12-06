@@ -36,6 +36,20 @@ public interface FixtureRepository extends JpaRepository<Fixture, Long> {
             + "and (f.homeTeamId = :teamId or f.awayTeamId = :teamId)")
     boolean existsAppliedAfter(@Param("teamId") Long teamId, @Param("date") Instant date);
 
+    // the season seed's guard: a fixture of this league that has kicked off (inside the poll window)
+    // and is either still unfinished or finished with its stats not applied yet. its match may or
+    // may not be in rapid's season totals yet, and its stats would be added on top once applied --
+    // so the seed leaves the league for another day. statsApplied = false skips null rows (see above)
+    @Query("select case when count(f) > 0 then true else false end from Fixture f "
+            + "where f.leagueId = :leagueId and f.date <= :now and f.date >= :earliestKickoff "
+            + "and ((f.status is null or f.status not in :overStatuses) "
+            + "or (f.status in :finishedStatuses and f.statsApplied = false))")
+    boolean existsLiveOrUnapplied(@Param("leagueId") Long leagueId,
+                                  @Param("now") Instant now,
+                                  @Param("earliestKickoff") Instant earliestKickoff,
+                                  @Param("overStatuses") Set<String> overStatuses,
+                                  @Param("finishedStatuses") Set<String> finishedStatuses);
+
     // is this player's club in a match that has kicked off and isn't over? his price only moves
     // after FT, so a buy/sell mid-match would trade on a price the match has already made stale.
     // earliestKickoff bounds it so a fixture stuck with a stale status (e.g. a postponed one that

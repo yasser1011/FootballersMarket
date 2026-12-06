@@ -7,6 +7,7 @@ import com.yasser.footballersmarket.player.PlayerRepository;
 import com.yasser.footballersmarket.rapidapi.RapidPlayersClient;
 import com.yasser.footballersmarket.rapidapi.dto.PlayerStats;
 import com.yasser.footballersmarket.scores365.dto.PlayerDetailsDto;
+import com.yasser.footballersmarket.seed.SeasonSeedJob;
 import com.yasser.footballersmarket.sofascore.dto.SearchPlayerEntity;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -54,12 +55,14 @@ class PendingPlayerJobTest {
     private TransferWindow transferWindow;          // outside the window unless a test says so
     @Mock
     private RapidPlayersClient rapidPlayersClient;
+    @Mock
+    private SeasonSeedJob seasonSeedJob;            // not running unless a test says so
     private PendingPlayerJob job;
 
     @BeforeEach
     void setUp() {
         job = new PendingPlayerJob(pendingPlayerRepository, playerRepository, teamRepository, resolver, writer,
-                transferWindow, rapidPlayersClient);
+                transferWindow, rapidPlayersClient, seasonSeedJob);
         lenient().when(teamRepository.findById(LEEDS)).thenReturn(Optional.of(new Team(LEEDS, "Leeds", null)));
         lenient().when(playerRepository.findById(any())).thenReturn(Optional.empty());
         // the player the resolver builds: just his id and the stats the job chose
@@ -218,6 +221,15 @@ class PendingPlayerJobTest {
     }
 
     // ---- the run ----
+
+    @Test
+    void shouldWaitWhileTheSeasonSeedRuns() {
+        when(seasonSeedJob.isRunning()).thenReturn(true);
+
+        job.run();
+
+        verifyNoInteractions(pendingPlayerRepository, resolver, writer);
+    }
 
     @Test
     void shouldStopTheRunWithoutFlaggingAnyoneWhen365SearchIsDown() {

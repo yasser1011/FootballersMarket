@@ -7,6 +7,12 @@ import org.springframework.data.jpa.repository.Query;
 import java.util.List;
 
 public interface PlayerLeagueStatsRepository extends JpaRepository<PlayerLeagueStats, Long> {
+    // the season seed's start: every league row back to nothing, so last season's numbers are gone
+    // before this season's are written
+    @Modifying
+    @Query("update PlayerLeagueStats s set s.goals = 0, s.assists = 0, s.totalNumOfGames = 0, s.rating = null")
+    int zeroAll();
+
     @Modifying
     @Query("delete from PlayerLeagueStats pl where pl.player in (select p from Player p where (p.updatedBy <> 'sofascore' or p.updatedBy is null) and p.id in ?1)")
     void deletePlayersLeagueStatsRapidData(List<Long> ids);

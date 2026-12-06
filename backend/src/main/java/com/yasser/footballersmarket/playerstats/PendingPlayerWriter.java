@@ -4,6 +4,7 @@ import com.yasser.footballersmarket.player.Player;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import javax.persistence.EntityManager;
@@ -25,21 +26,34 @@ public class PendingPlayerWriter {
         this.pendingPlayerRepository = pendingPlayerRepository;
     }
 
-    // a brand-new player: inserted under his rapid id, his league stats row with him (cascade)
     @Transactional
     public void create(PendingPlayer pending, Player player) {
-        entityManager.persist(player);
+        insert(player);
         pendingPlayerRepository.deleteById(pending.getId());
         logger.info("pending player {} ({}) created", pending.getId(), player.getName());
+    }
+
+    @Transactional
+    public void createFromPlaceholder(PendingPlayer pending, Player player, Long placeholderId) {
+        insertReplacingPlaceholder(player, placeholderId);
+        pendingPlayerRepository.deleteById(pending.getId());
+        logger.info("pending player {} ({}) created from placeholder {}", pending.getId(), player.getName(), placeholderId);
+    }
+
+    // a brand-new player: inserted under his rapid id, his league stats row with him (cascade).
+    // inside the caller's transaction -- this job's, or the season seed's for a whole page
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void insert(Player player) {
+        entityManager.persist(player);
     }
 
     // he was bought from search before we knew him, so he exists under a random placeholder id the
     // fixtures can never match. re-keyed onto his rapid id: the new row first (built from 365's
     // current data), then everything pointing at the placeholder moves over, then the placeholder
-    // goes. his league stats are not moved but replaced by 365's current ones: matches he played
-    // while he was a placeholder were never counted by our fixtures
-    @Transactional
-    public void createFromPlaceholder(PendingPlayer pending, Player player, Long placeholderId) {
+    // goes. his league stats are not moved but replaced by the new row's: matches he played while
+    // he was a placeholder were never counted by our fixtures. inside the caller's transaction
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void insertReplacingPlaceholder(Player player, Long placeholderId) {
         entityManager.persist(player);
         entityManager.flush();   // the rows below point at him by foreign key
 
@@ -47,9 +61,6 @@ public class PendingPlayerWriter {
         entityManager.createNativeQuery("delete from player_league_stats where player_id = :old")
                 .setParameter("old", placeholderId).executeUpdate();
         deletePlayerRow(placeholderId);
-
-        pendingPlayerRepository.deleteById(pending.getId());
-        logger.info("pending player {} ({}) created from placeholder {}", pending.getId(), player.getName(), placeholderId);
     }
 
     // nothing to create: he exists already

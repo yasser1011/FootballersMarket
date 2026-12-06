@@ -6,6 +6,7 @@ import com.yasser.footballersmarket.player.Player;
 import com.yasser.footballersmarket.player.PlayerRepository;
 import com.yasser.footballersmarket.rapidapi.RapidPlayersClient;
 import com.yasser.footballersmarket.rapidapi.dto.PlayerStats;
+import com.yasser.footballersmarket.seed.SeasonSeedJob;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -33,10 +34,12 @@ public class PendingPlayerJob {
     private final PendingPlayerWriter writer;
     private final TransferWindow transferWindow;
     private final RapidPlayersClient rapidPlayersClient;
+    private final SeasonSeedJob seasonSeedJob;
 
     public PendingPlayerJob(PendingPlayerRepository pendingPlayerRepository, PlayerRepository playerRepository,
                             TeamRepository teamRepository, PlayerIdentityResolver resolver, PendingPlayerWriter writer,
-                            TransferWindow transferWindow, RapidPlayersClient rapidPlayersClient) {
+                            TransferWindow transferWindow, RapidPlayersClient rapidPlayersClient,
+                            SeasonSeedJob seasonSeedJob) {
         this.pendingPlayerRepository = pendingPlayerRepository;
         this.playerRepository = playerRepository;
         this.teamRepository = teamRepository;
@@ -44,11 +47,18 @@ public class PendingPlayerJob {
         this.writer = writer;
         this.transferWindow = transferWindow;
         this.rapidPlayersClient = rapidPlayersClient;
+        this.seasonSeedJob = seasonSeedJob;
     }
 
     // hourly, at :45 -- between the results polls (:00, :30) that fill the queue
     @Scheduled(cron = "0 45 * * * *", zone = "Europe/Istanbul")
     public void run() {
+        // the seed creates players too: the same one inserted by both would fail one of them, and
+        // the seed has his whole season. the queue waits for the next hour
+        if (seasonSeedJob.isRunning()) {
+            logger.info("pending players: season seed running, skipping this run");
+            return;
+        }
         List<PendingPlayer> queue = pendingPlayerRepository.findByFailedAtIsNullOrderByFirstSeenAtAsc();
         if (queue.isEmpty()) return;
         logger.info("pending players: {} to create", queue.size());
