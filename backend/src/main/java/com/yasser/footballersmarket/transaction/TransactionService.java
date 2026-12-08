@@ -4,7 +4,6 @@ import com.yasser.footballersmarket.fixture.FixtureRepository;
 import com.yasser.footballersmarket.fixture.FixtureResultConstants;
 import com.yasser.footballersmarket.player.Player;
 import com.yasser.footballersmarket.player.PlayerService;
-import com.yasser.footballersmarket.pricing.PriceStrategy;
 import com.yasser.footballersmarket.player.dto.PlayerDetailsResDto;
 import com.yasser.footballersmarket.playerusercurrentbought.PlayerUserCurrentBought;
 import com.yasser.footballersmarket.playerusercurrentbought.PlayerUserCurrentBoughtService;
@@ -38,14 +37,9 @@ public class TransactionService {
     private final SofascoreService sofascoreService;
     private final PlayerUserCurrentBoughtService playerUserCurrentBoughtService;
     private final UserService userService;
-    private final PriceStrategy priceStrategy;
     private final FixtureRepository fixtureRepository;
     // the buy/sell write, see makeTransaction
     private final TransactionTemplate buyOrSellTransaction;
-
-    // a freshly bought player can't be sold until this many hours pass, so a player can't be
-    // bought right before his match and dumped right after to harvest the in-match price spike
-    private static final long SELL_LOCK_HOURS = 48;
 
     // a league fixture that kicked off longer ago than this no longer counts as live, whatever its
     // status says: a match with extra time and penalties fits inside it
@@ -57,7 +51,6 @@ public class TransactionService {
                               SofascoreService sofascoreService,
                               PlayerUserCurrentBoughtService playerUserCurrentBoughtService,
                               UserService userService,
-                              PriceStrategy priceStrategy,
                               FixtureRepository fixtureRepository,
                               PlatformTransactionManager transactionManager) {
         this.transactionRepository = transactionRepository;
@@ -65,7 +58,6 @@ public class TransactionService {
         this.sofascoreService = sofascoreService;
         this.playerUserCurrentBoughtService = playerUserCurrentBoughtService;
         this.userService = userService;
-        this.priceStrategy = priceStrategy;
         this.fixtureRepository = fixtureRepository;
         this.buyOrSellTransaction = new TransactionTemplate(transactionManager);
         // the budget the old @Transactional(timeout = 10) gave the whole call, now for the db work only
@@ -102,7 +94,6 @@ public class TransactionService {
         final int MAX_BUY_SIZE = 4;
 
         User user = userService.findByIdForUpdate(userId);
-        boolean worldCupMode = priceStrategy.isWorldCupMode();
 
         List<PlayerUserCurrentBought> ownedPlayers = playerUserCurrentBoughtService.getUserBasicCurrBoughtPlayers(userId);
         boolean alreadyOwned = ownedPlayers.stream()
@@ -136,12 +127,6 @@ public class TransactionService {
             if (!alreadyOwned) throw new TransactionException(TransactionFailure.NOT_OWNED);
             if (isInLiveMatch(playerDto.getId()))
                 throw new TransactionException(TransactionFailure.PLAYER_IN_LIVE_MATCH);
-            // a player can't be sold within the lock window after buying him
-            if (worldCupMode) {
-                LocalDateTime boughtAt = playerUserCurrentBoughtService.getBoughtAt(userId, playerDto.getId());
-                if (boughtAt != null && LocalDateTime.now().isBefore(boughtAt.plusHours(SELL_LOCK_HOURS)))
-                    throw new TransactionException(TransactionFailure.SELL_TOO_SOON);
-            }
             user.setPoints(user.getPoints() + req.price());
             playerUserCurrentBoughtService.deletePlayerUserCurrBoughtTransaction(userId, playerDto.getId());
         }

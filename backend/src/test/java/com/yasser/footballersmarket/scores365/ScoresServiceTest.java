@@ -64,7 +64,7 @@ class ScoresServiceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnDataFromWebServiceIfClubsAreNotMatchingAndUpdateDb(){
+    void shouldRefreshAnExternallyMaintainedPlayerFrom365AndUpdateDb(){
         PlayerDetailsDto playerWebServiceResponse = new PlayerDetailsDto();
         PlayerLeagueStats playerLeagueStatsWebServiceResponse = new PlayerLeagueStats(2, 2, 2, 6.7);
         playerWebServiceResponse.setName("Mr.Kane");
@@ -74,6 +74,8 @@ class ScoresServiceTest extends BaseIntegrationTest {
 
         Player player = new Player(1L, 20,  "bayern", "tottenham","photo url", "club photo");
         player.setName("kane");
+        // kept current by 365, not by our fixtures: Player.refreshesExternally
+        player.setUpdatedBy("sofascore");
         com.yasser.footballersmarket.playerstats.PlayerLeagueStats playerLeagueStats = new
                 com.yasser.footballersmarket.playerstats.PlayerLeagueStats(1, 1, 2, 8.3);
         player.setLeagueStats(playerLeagueStats);
@@ -93,7 +95,7 @@ class ScoresServiceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnDataFromDatabaseIfClubsNamesAreMatching(){
+    void shouldReturnAFixtureMaintainedPlayerFromTheDatabase(){
         PlayerDetailsDto playerWebServiceResponse = new PlayerDetailsDto();
         PlayerLeagueStats playerLeagueStatsWebServiceResponse = new PlayerLeagueStats(2, 2, 2, 6.7);
         playerWebServiceResponse.setName("Mr.Kane");

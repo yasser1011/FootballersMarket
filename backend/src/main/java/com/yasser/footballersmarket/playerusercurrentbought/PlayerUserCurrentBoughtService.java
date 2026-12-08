@@ -45,9 +45,6 @@ public class PlayerUserCurrentBoughtService {
         return playerUserCurrentBoughtRepository.getBasicUserCurrBoughtPlayers(userId);
     }
 
-    public java.time.LocalDateTime getBoughtAt(Long userId, Long playerId){
-        return playerUserCurrentBoughtRepository.getBoughtAt(userId, playerId);
-    }
 
     // no transaction: refreshing an externally maintained player calls 365, and the class-level
     // @Transactional would hold a db connection through every one of those calls. the reads and the

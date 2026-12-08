@@ -7,7 +7,6 @@ import com.yasser.footballersmarket.player.PlayerService;
 import com.yasser.footballersmarket.player.dto.PlayerDetailsResDto;
 import com.yasser.footballersmarket.playerusercurrentbought.PlayerUserCurrentBought;
 import com.yasser.footballersmarket.playerusercurrentbought.PlayerUserCurrentBoughtService;
-import com.yasser.footballersmarket.pricing.PriceStrategy;
 import com.yasser.footballersmarket.sofascore.SofascoreService;
 import com.yasser.footballersmarket.transaction.dto.TransactionException;
 import com.yasser.footballersmarket.transaction.dto.TransactionFailure;
@@ -59,8 +58,6 @@ class TransactionServiceTest {
     @Mock
     private UserService userService;
     @Mock
-    private PriceStrategy priceStrategy;
-    @Mock
     private FixtureRepository fixtureRepository;
     @Mock
     private PlatformTransactionManager transactionManager;
@@ -70,8 +67,7 @@ class TransactionServiceTest {
     @BeforeEach
     void setUp() {
         transactionService = new TransactionService(transactionRepository, playerService, sofascoreService,
-                playerUserCurrentBoughtService, userService, priceStrategy,
-                fixtureRepository, transactionManager);
+                playerUserCurrentBoughtService, userService, fixtureRepository, transactionManager);
     }
 
     @Test

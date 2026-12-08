@@ -201,10 +201,11 @@ class UserControllerTest extends BaseIntegrationTest {
 
         UserResponse user1ResObj = user1Res.get();
         UserResponse user2ResObj = user2Res.get();
-        // world cup pricing mode (@Primary strategy): prices come from fn_get_wc_price for
-        // every player, no external refresh happens, so player1 is valued like the others
+        // club pricing: player1 is a "sofascore" player, so the rankings refresh him from 365 and
+        // value him at what it returns (rating 7.0, mocked above), not his stored 5.0. the others
+        // are fixture-maintained and valued as stored
         assertThat(user1ResObj.getPoints()).isEqualTo(
-                user1.getPoints() + price2 + price1);
+                user1.getPoints() + price2 + mockedPlayerDetails.getPrice());
         assertThat(user2ResObj.getPoints()).isEqualTo(
                 user2.getPoints() + price3);
 
