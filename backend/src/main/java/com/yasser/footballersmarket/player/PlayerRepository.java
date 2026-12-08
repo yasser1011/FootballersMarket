@@ -1,7 +1,5 @@
 package com.yasser.footballersmarket.player;
 
-import com.yasser.footballersmarket.player.dto.PlayerBasic;
-import com.yasser.footballersmarket.player.dto.PlayerExternalServiceBasicDetails;
 import com.yasser.footballersmarket.player.dto.PlayerHomePageDto;
 import com.yasser.footballersmarket.player.dto.PlayerResponseDto;
 import org.springframework.data.domain.Page;
@@ -22,14 +20,6 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
 //    List<Player> findByNameContainingIgnoreCaseAndClubContainingIgnoreCase(String nameSubstring, String clubSubstring);
     List<Player> findByNameContainingIgnoreCase(String fullPlayerName);
 
-//    @Query("SELECT p FROM player b join b.category c where c.category = :category")
-//    @Query("SELECT p.id, p.sofascoreId, p.name, p.club, p.updatedBy FROM Player p where p.updatedBy = 'sofascore'") returns null fields
-    @Query("select new com.yasser.footballersmarket.player.Player(p.id, p.sofascoreId, p.name, p.rapidApiClub, p.updatedBy) from Player p where p.updatedBy = 'sofascore'")
-    List<PlayerBasic> getPlayersUpdatedBySofascore();
-
-    @Query("select p.sofascoreId from Player p where p.updatedBy = 'sofascore_buy'")
-    List<Integer> getPlayersWithoutRapidId();
-
     Optional<Player> findById(Long id);
 
     @Modifying
@@ -40,15 +30,8 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     @Query("delete from Player p where p.sofascoreId = ?1")
     void deletePlayer(Integer playerSofascoreId);
 
-    @Modifying
-    @Query("delete from Player p where p.sofascoreId in ?1")
-    void deleteAllPlayersBySofascoreIds(List<Integer> playerSofascoreIds);
-
     @Query("select p.id from Player p where p.updatedBy <> 'sofascore' or p.updatedBy is null")
     List<Long> getRapidDataPlayerIds();
-
-    @Query("select new com.yasser.footballersmarket.player.Player(p.id, p.sofascoreId, p.rapidApiClub, p.sofascoreClub, p.photoUrl, p.clubPhotoUrl) from Player p where p.updatedBy <> 'sofascore' or p.updatedBy is null")
-    List<PlayerExternalServiceBasicDetails> getPlayerExternalServiceBasicDetails();
 
     Player findPlayerById(Long id);
 

@@ -72,18 +72,9 @@ public class TransactionService {
         this.buyOrSellTransaction.setTimeout(10);
     }
 
-    public List<Transaction> getPlayerTransactions(Integer playerSofascoreId){
-        return transactionRepository.getPlayerTransactions(playerSofascoreId);
-    }
-
     @Transactional
     public void deletePlayerTransactions(Integer sofascoreId){
         transactionRepository.deletePlayerTransactions(sofascoreId);
-    }
-
-    @Transactional
-    public void deletePlayersTransactions(List<Integer> sofascoreIds){
-        transactionRepository.deleteAllPlayersTransactions(sofascoreIds);
     }
 
     public void saveTransactions(List<Transaction> playerTransactions){

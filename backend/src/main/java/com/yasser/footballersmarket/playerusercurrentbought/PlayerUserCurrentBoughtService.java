@@ -78,16 +78,8 @@ public class PlayerUserCurrentBoughtService {
         return userPlayersList;
     }
 
-    public List<PlayerUserCurrentBought> getPlayerUserCurrBoughtTransactions(Integer playerSofascoreId){
-        return playerUserCurrentBoughtRepository.getPlayerCurrBoughtTransactions(playerSofascoreId);
-    }
-
     public void deletePlayerUserCurrBoughtTransactions(Integer sofascoreId){
         playerUserCurrentBoughtRepository.deletePlayerCurrBoughtTransactions(sofascoreId);
-    }
-
-    public void deleteAllPlayersUserCurrBoughtTransactions(List<Integer> sofascoreIds){
-        playerUserCurrentBoughtRepository.deleteAllPlayersCurrBoughtTransactions(sofascoreIds);
     }
 
     public void savePlayerUserCurrBoughtTransaction(PlayerUserCurrentBought playerUserCurrBoughtTransaction){

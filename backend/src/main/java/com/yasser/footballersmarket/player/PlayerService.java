@@ -3,9 +3,7 @@ package com.yasser.footballersmarket.player;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.yasser.footballersmarket.pricing.PlayerPricingData;
 import com.yasser.footballersmarket.pricing.PriceStrategy;
-import com.yasser.footballersmarket.player.dto.PlayerBasic;
 import com.yasser.footballersmarket.player.dto.PlayerDetailsResDto;
-import com.yasser.footballersmarket.player.dto.PlayerExternalServiceBasicDetails;
 import com.yasser.footballersmarket.playerstats.PlayerLeagueStats;
 import com.yasser.footballersmarket.playerstats.PlayerLeagueStatsService;
 import com.yasser.footballersmarket.playerstats.PlayerRecentMatchService;
@@ -224,15 +222,6 @@ public class PlayerService {
         return convertPlayerEntityToPlayerDto(playerLocalDb);
     }
 
-    public List<PlayerBasic> getPlayersUpdatedBySofascore(){
-        logger.info("retrieving players which are updated by sofascore");
-        return playerRepository.getPlayersUpdatedBySofascore();
-    }
-    public List<Integer> getPlayersWithoutRapidId(){
-        logger.info("retrieving players which was bought from sofascore search");
-        return playerRepository.getPlayersWithoutRapidId();
-    }
-
     public void updatePlayerLeagueStatsDetails(Long rapidId, PlayerLeagueStats updatedLeagueStats){
         logger.info("updating player data in database player id {}", rapidId);
         // PlayerLeagueStats derives its @Id from the @MapsId player relationship. existing row ->
@@ -261,17 +250,8 @@ public class PlayerService {
         playerRepository.deletePlayer(playerSofascoreId);
     }
 
-    public void deleteAllPlayersBySofascoreIds(List<Integer> playerSofascoreIds){
-        logger.info("deleting all players by sofascore ids");
-        playerRepository.deleteAllPlayersBySofascoreIds(playerSofascoreIds);
-    }
-
     public List<Long> getRapidDataPlayerIds(){
         return playerRepository.getRapidDataPlayerIds();
-    }
-
-    public List<PlayerExternalServiceBasicDetails> getPlayerExternalServiceBasicDetails(){
-        return playerRepository.getPlayerExternalServiceBasicDetails();
     }
 
     public void savePlayersList(List<Player> playerEntityList){

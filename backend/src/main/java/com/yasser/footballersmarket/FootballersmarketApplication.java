@@ -4,7 +4,6 @@ import com.yasser.footballersmarket.player.*;
 import com.yasser.footballersmarket.playerstats.PlayerChampionsLeagueStatsRepository;
 import com.yasser.footballersmarket.playerstats.PlayerLeagueStatsRepository;
 import com.yasser.footballersmarket.playerstats.PlayerLeagueStatsService;
-import com.yasser.footballersmarket.rapidapi.PlayersDataFetchingScheduler;
 import com.yasser.footballersmarket.rapidapi.RapidApiConfig;
 import com.yasser.footballersmarket.sofascore.SofascoreService;
 import com.yasser.footballersmarket.transaction.TransactionRepository;

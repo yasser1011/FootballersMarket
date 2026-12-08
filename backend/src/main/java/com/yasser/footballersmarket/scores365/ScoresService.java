@@ -94,21 +94,6 @@ public class ScoresService {
                 externalPlayerLeagueStats.getAssists(), externalPlayerLeagueStats.getAppearances(), externalPlayerLeagueStats.getRating());
     }
 
-    public SearchPlayerEntity searchClosestPlayerByName(String playerName){
-        playerName = Unidecode.decode(playerName);
-        try {
-            List<SearchPlayerEntity> matchedPlayers = searchByPlayerName(playerName);
-
-            if (matchedPlayers == null || matchedPlayers.size() < 1) return null;
-
-            return matchedPlayers.get(0);
-
-        }catch (WebClientResponseException.NotFound | HttpClientErrorException.NotFound e){
-            // player details not found for the current season in scores, return default data
-            return null;
-        }
-    }
-
     public List<SearchPlayerEntity> searchByPlayerName(String playerName){
         Integer FOOTBALL_SPORT_ID = 1;
         int PLAYER_SEARCH_LIMIT = 5;
