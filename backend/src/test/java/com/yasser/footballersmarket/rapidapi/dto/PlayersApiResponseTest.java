@@ -39,6 +39,22 @@ class PlayersApiResponseTest {
                         org.assertj.core.groups.Tuple.tuple(63L, "Leeds", 39L, 1, "6.5"));
     }
 
+    // the api html-escapes names: "O&apos;Shea" would find nobody on 365
+    @Test
+    void shouldUnescapeThePlayersNames() throws Exception {
+        PlayersApiResponse dto = objectMapper.readValue("""
+                {"errors": [], "paging": {"current": 1, "total": 1}, "response": [{
+                  "player": {"id": 17597, "name": "D. O&apos;Shea", "firstname": "Dara",
+                             "lastname": "O&apos;Shea"},
+                  "statistics": []}]}
+                """, PlayersApiResponse.class);
+
+        PlayerInfo player = dto.getResponse().get(0).getPlayer();
+        assertThat(player.getName()).isEqualTo("D. O'Shea");
+        assertThat(player.getLastname()).isEqualTo("O'Shea");
+        assertThat(player.getFirstname()).isEqualTo("Dara");
+    }
+
     // a league's players, a page at a time: the seed resumes from the page it reached
     @Test
     void shouldReadThePaging() throws Exception {

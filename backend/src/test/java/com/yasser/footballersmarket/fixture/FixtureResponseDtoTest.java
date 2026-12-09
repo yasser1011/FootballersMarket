@@ -82,4 +82,20 @@ class FixtureResponseDtoTest {
 
         assertThat(dto.errors().size()).isPositive();
     }
+
+    // the api html-escapes names; the pending job searches 365 with this one
+    @Test
+    void shouldUnescapeAPlayersName() throws Exception {
+        String json = """
+                {"errors": [], "response": [{
+                  "fixture": {"id": 99, "status": {"short": "FT"}},
+                  "players": [{"team": {"id": 57, "name": "Ipswich"},
+                    "players": [{"player": {"id": 17597, "name": "D. O&apos;Shea"}, "statistics": []}]}]
+                }]}
+                """;
+
+        FixtureResponseDto dto = objectMapper.readValue(json, FixtureResponseDto.class);
+
+        assertThat(dto.response()[0].players().get(0).players().get(0).player().name()).isEqualTo("D. O'Shea");
+    }
 }

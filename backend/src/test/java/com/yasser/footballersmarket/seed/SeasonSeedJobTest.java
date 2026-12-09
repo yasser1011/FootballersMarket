@@ -261,7 +261,7 @@ class SeasonSeedJobTest {
 
     @Test
     void shouldDoNothingWhenDisabled() throws Exception {
-        new SeasonSeedJob(false, 60, 2026, 0, progressRepository, writer, rapidPlayersClient, playerRepository,
+        new SeasonSeedJob(false, 60, 2026, 0, 0, progressRepository, writer, rapidPlayersClient, playerRepository,
                 resolver, fixtureRepository).run();
 
         verifyNoInteractions(writer, rapidPlayersClient);
@@ -366,7 +366,7 @@ class SeasonSeedJobTest {
     // ---- helpers ----
 
     private SeasonSeedJob job(int pagesPerRun) {
-        return new SeasonSeedJob(true, pagesPerRun, 2026, 0, progressRepository, writer, rapidPlayersClient,
+        return new SeasonSeedJob(true, pagesPerRun, 2026, 0, 0, progressRepository, writer, rapidPlayersClient,
                 playerRepository, resolver, fixtureRepository);
     }
 

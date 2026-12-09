@@ -3,6 +3,7 @@ package com.yasser.footballersmarket.fixture.dto;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yasser.footballersmarket.rapidapi.RapidNames;
 
 import java.util.List;
 
@@ -89,9 +90,14 @@ public record FixtureResponseDto(
         @JsonIgnoreProperties(ignoreUnknown = true)
         public record PlayerEntry(PlayerRef player, List<Statistics> statistics) {}
 
-        // id is the rapid player id, canonical across our system
+        // id is the rapid player id, canonical across our system. the name arrives html-escaped
+        // (RapidNames): unescaped here, since it is what the pending job searches 365 with
         @JsonIgnoreProperties(ignoreUnknown = true)
-        public record PlayerRef(Long id, String name) {}
+        public record PlayerRef(Long id, String name) {
+            public PlayerRef {
+                name = RapidNames.unescape(name);
+            }
+        }
 
         @JsonIgnoreProperties(ignoreUnknown = true)
         public record Statistics(Games games, StatGoals goals) {}

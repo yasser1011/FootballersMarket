@@ -63,6 +63,7 @@ public class SeasonSeedJob {
     private final int pagesPerRun;
     private final int season;
     private final long pauseMs;
+    private final long newPlayerPauseMs;
     private final SeasonSeedProgressRepository progressRepository;
     private final SeasonSeedWriter writer;
     private final RapidPlayersClient rapidPlayersClient;
@@ -76,6 +77,7 @@ public class SeasonSeedJob {
                          @Value("${seed.pages-per-run}") int pagesPerRun,
                          @Value("${rapidapi-season}") int season,
                          @Value("${seed.pause-between-requests-ms}") long pauseMs,
+                         @Value("${seed.pause-between-new-players-ms}") long newPlayerPauseMs,
                          SeasonSeedProgressRepository progressRepository, SeasonSeedWriter writer,
                          RapidPlayersClient rapidPlayersClient, PlayerRepository playerRepository,
                          PlayerIdentityResolver resolver, FixtureRepository fixtureRepository) {
@@ -83,6 +85,7 @@ public class SeasonSeedJob {
         this.pagesPerRun = pagesPerRun;
         this.season = season;
         this.pauseMs = pauseMs;
+        this.newPlayerPauseMs = newPlayerPauseMs;
         this.progressRepository = progressRepository;
         this.writer = writer;
         this.rapidPlayersClient = rapidPlayersClient;
@@ -186,7 +189,7 @@ public class SeasonSeedJob {
     }
 
     // every 365 call for the page, with no transaction open. null when 365's search is down
-    SeedPage buildPage(Long leagueId, List<PlayerResponse> players) {
+    SeedPage buildPage(Long leagueId, List<PlayerResponse> players) throws InterruptedException {
         boolean championsLeague = CHAMPIONS_LEAGUE_ID.equals(leagueId);
         Map<Long, Player> known = playerRepository.findAllById(
                         players.stream().map(player -> player.getPlayer().getId()).toList())
@@ -194,6 +197,7 @@ public class SeasonSeedJob {
                 .collect(Collectors.toMap(Player::getId, Function.identity()));
 
         SeedPage seedPage = new SeedPage();
+        boolean searched = false;
         for (PlayerResponse rapidPlayer : players) {
             Long rapidId = rapidPlayer.getPlayer().getId();
             List<PlayerStats> entries = rapidPlayer.getStatistics() == null ? List.of() : rapidPlayer.getStatistics();
@@ -226,6 +230,10 @@ public class SeasonSeedJob {
                 continue;
             }
             Team club = clubs.get(0);
+            // a search and a details call per new player: spaced out, or 365 slows down and times
+            // out on a page full of them (a local run of a whole league did)
+            if (searched) Thread.sleep(newPlayerPauseMs);
+            searched = true;
             IdentityResult identity = resolver.resolve(name, club);
             switch (identity.getStatus()) {
                 case UNAVAILABLE:
