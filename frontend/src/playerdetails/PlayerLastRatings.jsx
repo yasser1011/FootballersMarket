@@ -1,42 +1,12 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import "./PlayerLastRatings.css";
 import { Box, Card, CircularProgress } from "@mui/material";
-import axios from "axios";
 
-const PlayerLastRatings = ({
-  selectedPlayerSofascoreId,
-  FETCH_STATUS,
-  fetchStatus,
-  setFetchStatus,
-  playerLastRatings,
-  fetchExternallyStatus,
-}) => {
-  let ranOnce = false;
-  const [playerRatings, setPlayerRatings] = useState([]);
-
-  // const fetchPlayerRatings = async () => {
-  //   if (!selectedPlayerSofascoreId) return;
-
-  //   try {
-  //     const playerLatestRatingsRes = await axios.get(
-  //       `http://localhost:8083/api/ss/players/recent-ratings/${selectedPlayerSofascoreId}`
-  //     );
-  //     if (playerLatestRatingsRes && playerLatestRatingsRes.data) {
-  //       setPlayerRatings(playerLatestRatingsRes.data);
-
-  //       setFetchStatus(FETCH_STATUS.SUCCESS);
-  //     }
-  //   } catch (error) {
-  //     setFetchStatus(FETCH_STATUS.ERROR);
-  //   }
-  // };
-
-  // useEffect(() => {
-  //   if (!ranOnce) {
-  //     fetchPlayerRatings();
-  //     ranOnce = true;
-  //   }
-  // }, [selectedPlayerSofascoreId]);
+// the last 5 ratings come with the player's details (PlayerDetailsInfo fetches them)
+const PlayerLastRatings = ({ FETCH_STATUS, fetchStatus, playerLastRatings }) => {
+  // 365 can send a match with no opponent name, or a rating it could not read
+  const shortTeamName = (name) => (name ? name.split(" ")[0].substring(0, 3) : "");
+  const rated = (playerLastRatings || []).filter((match) => match.rating != null);
 
   if (fetchStatus === FETCH_STATUS.LOADING) {
     return (
@@ -82,10 +52,9 @@ const PlayerLastRatings = ({
                 Average Rating
               </div>
               <div className="rating-item-number-style">
-                {playerLastRatings.length > 0 &&
+                {rated.length > 0 &&
                   (
-                    playerLastRatings.reduce((a, b) => a + b.rating, 0) /
-                    playerLastRatings.length
+                    rated.reduce((a, b) => a + b.rating, 0) / rated.length
                   ).toFixed(2)}
               </div>
             </div>
@@ -96,7 +65,7 @@ const PlayerLastRatings = ({
                   return (
                     <div key={idx} className="ratings-item">
                       <div className="rating-item-number-style">
-                        {rating.rating}
+                        {rating.rating ?? "–"}
                       </div>
                       <img
                         src={rating.opponentTeamPhotoUrl}
@@ -105,9 +74,7 @@ const PlayerLastRatings = ({
                         style={{ borderRadius: "50%" }}
                         alt=""
                       />
-                      <div>
-                        {rating.opponentTeamName.split(" ")[0].substring(0, 3)}
-                      </div>
+                      <div>{shortTeamName(rating.opponentTeamName)}</div>
                       <div className="rating-item-date-style">
                         {new Date(rating.startDate).toLocaleString("en-us", {
                           day: "numeric",

@@ -56,31 +56,14 @@ export const TransactionConfirmModal = ({
     TRANSACTION_STATUSES.IDLE
   );
 
-  const SELL_LOCK_HOURS = 48; // mirrors backend TransactionService.SELL_LOCK_HOURS
-
-  // how long until a freshly bought player can be sold, derived from boughtAt
-  const sellWaitText = (boughtAt) => {
-    if (!boughtAt) return "48 hours after buying";
-    const unlockMs =
-      new Date(boughtAt).getTime() + SELL_LOCK_HOURS * 60 * 60 * 1000;
-    const msLeft = unlockMs - Date.now();
-    if (msLeft <= 0) return "now";
-    const hours = Math.floor(msLeft / (60 * 60 * 1000));
-    const minutes = Math.floor((msLeft % (60 * 60 * 1000)) / (60 * 1000));
-    return `${hours}h ${minutes}m`;
-  };
-
   // human message for each backend transaction error type (TransactionError.errorType)
   const messageForError = (err) => {
     switch (err.errorType) {
       case "max_buy":
         return "Your squad is full — you can hold at most 4 players. Sell one first.";
-      case "sell_locked":
-        return `You can't sell this player yet — try again in ${sellWaitText(
-          transactionType.boughtAt
-        )}.`;
       case "live_match":
-        return "This player is in a live match right now — you can buy him after it ends.";
+        // the backend blocks both directions while his club is playing
+        return "This player's match is being played — he can't be bought or sold until it ends.";
       case "already_owned":
         return "You already own this player.";
       case "insufficient_points":
@@ -264,8 +247,7 @@ export const TransactionConfirmModal = ({
               <Typography
                 style={{ fontSize: "0.8rem", color: "#666", marginTop: "6px" }}
               >
-                Note: you can hold at most 4 players, and a player can't be sold
-                until 48 hours after you buy him.
+                Note: you can hold at most 4 players.
               </Typography>
             )}
             <div
@@ -300,7 +282,7 @@ export const TransactionConfirmModal = ({
                   ) : (
                     <CloseOutlinedIcon
                       style={{
-                        backgroundColor: "green",
+                        backgroundColor: "#d32f2f",
                         borderRadius: "50%",
                         marginRight: "8px",
                         marginLeft: "5px",

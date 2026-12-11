@@ -11,6 +11,7 @@ import { UserContext } from "../../Context/UserContext";
 import { SelectedHomeTablePlayerContext } from "../../Context/SelectedHomeTablePlayerContext";
 import AuthModal from "../../auth/AuthModal";
 import { apiBaseUrl } from "../../config/Config";
+import { displayRating } from "../../home/HomeTable";
 import "./MySquad.css";
 
 const authModalTypes = { SIGNIN: "SIGNIN", SIGNUP: "SIGNUP" };
@@ -65,7 +66,7 @@ const MySquad = () => {
   const ratingOf = (p) =>
     p.worldCupStats?.rating != null
       ? p.worldCupStats.rating.toFixed(2)
-      : (p.avgRating ?? "-");
+      : displayRating(p.avgRating);
 
   if (!userData.user) {
     return (

@@ -4,7 +4,7 @@ import { Box, Button, Card, CircularProgress, Typography } from "@mui/material";
 import { useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import { useOnMountUnsafe } from "../customhooks/useOnMountUnsafe";
-import { getAge } from "../home/HomeTable";
+import { displayRating, getAge } from "../home/HomeTable";
 import TransactionButton from "./TransactionButton";
 import RemoveCircleOutlineIcon from "@mui/icons-material/RemoveCircleOutline";
 import ArrowDropDownSharpIcon from "@mui/icons-material/ArrowDropDownSharp";
@@ -204,7 +204,7 @@ export const PlayerDetailsInfo = ({
                     <div>
                       {isWorldCupView && playerDetails.worldCupStats
                         ? playerDetails.worldCupStats.rating?.toFixed(2)
-                        : playerDetails.avgRating}
+                        : displayRating(playerDetails.avgRating)}
                     </div>
                   </div>
                   <div>
@@ -296,32 +296,6 @@ export const PlayerDetailsInfo = ({
                         playerDetails.leagueStats.assists}
                     </div>
                   </div>
-                  {transactionType &&
-                    transactionType.name === transactionTypes.sell.name && (
-                      <div>
-                        <div className="player-details-header-title">
-                          Bought Price
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                          }}
-                        >
-                          {transactionType.priceBought}
-                          {"   "}
-                          {transactionType.priceBought > playerDetails.price ? (
-                            <ArrowDropDownSharpIcon />
-                          ) : transactionType.priceBought <
-                            playerDetails.price ? (
-                            <ArrowDropUpSharpIcon />
-                          ) : (
-                            <HorizontalRuleSharpIcon />
-                          )}
-                        </div>
-                      </div>
-                    )}
                 </div>
               </div>
               {isWorldCupView && playerDetails.worldCupStats && (
