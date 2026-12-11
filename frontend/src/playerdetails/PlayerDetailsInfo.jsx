@@ -1,6 +1,14 @@
 import React, { useContext, useEffect, useState } from "react";
 import "./PlayerDetails.css";
-import { Box, Button, Card, CircularProgress, Typography } from "@mui/material";
+import {
+  Box,
+  Button,
+  Card,
+  Chip,
+  CircularProgress,
+  Tooltip,
+  Typography,
+} from "@mui/material";
 import { useLocation, useParams } from "react-router-dom";
 import axios from "axios";
 import { useOnMountUnsafe } from "../customhooks/useOnMountUnsafe";
@@ -44,6 +52,7 @@ export const PlayerDetailsInfo = ({
 
   const fetchPlayerDetails = async (playerExternalId) => {
     try {
+      setFetchStatus(FETCH_STATUS.LOADING);
       const playerDetRes = await axios.get(
         `${apiBaseUrl}/ss/players?externalId=${playerExternalId}`,
       );
@@ -78,18 +87,19 @@ export const PlayerDetailsInfo = ({
   };
 
   const getPlayerDetails = () => {
-    // last condition if we're in player's page and we used to search for another player from search bar
-    // state would still be having old player data and won't be null so won't fetch newew player's data
+    // club view: always the details call. the backend decides there whether he is refreshed from
+    // 365 (externally maintained or flagged) and where his last 5 come from, in one request; a
+    // cached table row could be stale, and a buy at its price would then be rejected
+    // ("price was updated"). for a fixture-maintained player the call is a db read only.
     //
-    // world cup players opened from the WC table also take this cached path: the cached row
-    // already carries their WC stats, and the last-ratings endpoint is null-safe (returns [] on
-    // a 365 miss instead of erroring), unlike the full /ss/players details fetch. so we keep the
-    // recent-match ratings AND avoid the error that the details fetch raised for them. only when
-    // in the WC view though - from the normal table a WC participant goes the normal route.
+    // world cup view: the cached row from the WC table already carries his WC stats, and the
+    // last-ratings endpoint is null-safe (returns [] on a 365 miss) unlike the full details call,
+    // which errored for some WC players. the last condition: a player searched from this page
+    // must not be shown with the previous player's cached row
     if (
+      isWorldCupView &&
       selectedHomeTablePlayer != null &&
-      (selectedHomeTablePlayer.areClubStatsUpdated ||
-        (isWorldCupView && selectedHomeTablePlayer.worldCupStats)) &&
+      selectedHomeTablePlayer.worldCupStats &&
       String(selectedHomeTablePlayer.externalServicePlayerId) === String(id)
     ) {
       setPlayerDetails(selectedHomeTablePlayer);
@@ -176,6 +186,18 @@ export const PlayerDetailsInfo = ({
                           : playerDetails.externalServicePlayerClub}
                       </Typography>
                     </div>
+                    {/* missing from his club's matchday squad 4 league games in a row (Player.MISSED_MATCHES_TO_FLAG):
+                        likely moved to a club we don't cover, or out long-term */}
+                    {!isWorldCupView && playerDetails.flagged && (
+                      <Tooltip title="He hasn't been in his club's squad for the last 4 league matches. He may have moved or be out injured, so his stats now come from 365 instead of our match data.">
+                        <Chip
+                          size="small"
+                          color="warning"
+                          label="Not in recent squads"
+                          style={{ marginTop: "6px", alignSelf: "flex-start" }}
+                        />
+                      </Tooltip>
+                    )}
                   </div>
                 </div>
                 <div style={{ width: "7rem" }}>
