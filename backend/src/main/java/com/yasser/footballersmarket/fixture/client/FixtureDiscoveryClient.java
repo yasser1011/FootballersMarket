@@ -42,6 +42,12 @@ public class FixtureDiscoveryClient {
             logger.error("error in fetching fixtures data url: {}", fullUrl);
             throw new IllegalStateException("cannot fetch fixtures");
         }
+        // a rejected request (rate limit, daily quota) still comes back 200, with an empty response
+        // and the reason here. read as "no fixtures" it would silently drop the tournament
+        if (res.getBody().errors() != null && res.getBody().errors().size() > 0) {
+            logger.error("fixtures: api reported errors for league {}: {}", leagueId, res.getBody().errors());
+            throw new IllegalStateException("api errors for league " + leagueId + ": " + res.getBody().errors());
+        }
 
         logger.info("URL: {} | Status: {} | list Length: {}",
                 fullUrl,

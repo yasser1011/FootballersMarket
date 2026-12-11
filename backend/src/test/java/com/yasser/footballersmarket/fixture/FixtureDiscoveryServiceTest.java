@@ -44,7 +44,8 @@ class FixtureDiscoveryServiceTest {
 
     @BeforeEach
     void setUp(){
-        this.fixtureDiscoveryService = new FixtureDiscoveryService(fixtureDiscoveryClient, tournamentCatalog, leagueStandingsClient, fixtureSavingService);
+        this.fixtureDiscoveryService = new FixtureDiscoveryService(fixtureDiscoveryClient, tournamentCatalog,
+                leagueStandingsClient, fixtureSavingService, 0);
     }
 
     @Test
@@ -154,6 +155,25 @@ class FixtureDiscoveryServiceTest {
         fixtureDiscoveryService.discoverNewFixtures();
 
         verify(fixtureSavingService).saveNewFixtures(eq(List.of()), any(), eq(Set.of()));
+    }
+
+    // a tournament whose fetch fails (e.g. rate-limited) is skipped; the others are still stored
+    @Test
+    void shouldStoreTheOtherTournamentsWhenOnesFetchFails() throws InterruptedException {
+        Tournament league = spy(new LeagueTournament(39L, 4, 20, new LeagueTeam.Team[0]));
+        Tournament championsLeague = spy(new LeagueTournament(2L, 4, 20, new LeagueTeam.Team[0]));
+        when(tournamentCatalog.activeTournaments()).thenReturn(List.of(league, championsLeague));
+        when(leagueStandingsClient.fetchOrderedTeamIds(anyLong())).thenReturn(List.of());
+        FixtureResponseDto leagueFixtures = new FixtureResponseDto(new FixtureResponseDto.Response[]{fixtureResponse(1L)});
+        when(fixtureDiscoveryClient.fetchFixtures(eq(39L), any(), any())).thenReturn(leagueFixtures);
+        when(fixtureDiscoveryClient.fetchFixtures(eq(2L), any(), any()))
+                .thenThrow(new IllegalStateException("api errors for league 2: rateLimit"));
+        doReturn(new FixtureResponseDto(new FixtureResponseDto.Response[0]))
+                .when(league).filterImportantFixtures(any(), any());
+
+        fixtureDiscoveryService.discoverNewFixtures();
+
+        verify(fixtureSavingService).saveNewFixtures(eq(List.of(leagueFixtures)), any(), eq(Set.of()));
     }
 
     private FixtureResponseDto.Response fixtureResponse(Long id) {

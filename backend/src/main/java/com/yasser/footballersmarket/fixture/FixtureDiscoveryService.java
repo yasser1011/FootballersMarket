@@ -8,6 +8,7 @@ import com.yasser.footballersmarket.fixture.tournament.Tournament;
 import com.yasser.footballersmarket.fixture.tournament.TournamentCatalog;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -34,17 +35,30 @@ public class FixtureDiscoveryService {
     private static final String ZONE_STR =  "Europe/Istanbul";
     private static final ZoneId ZONE = ZoneId.of(ZONE_STR);
 
-    // pause between tournaments so the daily run does not burst the rapid api quota. matches
-    // WorldCupConstants.RESULTS_RATE_LIMIT_MS; 6 tournaments means 5 pauses, so ~50s per run
-    private static final long DISCOVERY_RATE_LIMIT_MS = 10_000L;
+    // pause before every rapid request after the first, the standings call included: the plan allows
+    // 10 requests a minute, and the 11 of a run (fixtures for 6 tournaments, standings for 5) with
+    // pauses only between tournaments went over it -- the CL, last, came back rate-limited. 10s
+    // keeps it at 6 a minute, ~100s per run. matches WorldCupConstants.RESULTS_RATE_LIMIT_MS
+    static final long DISCOVERY_RATE_LIMIT_MS = 10_000L;
+    private final long pauseMs;
 
+    @Autowired
     public FixtureDiscoveryService(FixtureDiscoveryClient fixtureDiscoveryClient, TournamentCatalog tournamentCatalog,
                                    LeagueStandingsClient leagueStandingsClient,
                                    FixtureSavingService fixtureSavingService){
+        this(fixtureDiscoveryClient, tournamentCatalog, leagueStandingsClient, fixtureSavingService,
+                DISCOVERY_RATE_LIMIT_MS);
+    }
+
+    // tests: no real pauses
+    FixtureDiscoveryService(FixtureDiscoveryClient fixtureDiscoveryClient, TournamentCatalog tournamentCatalog,
+                            LeagueStandingsClient leagueStandingsClient,
+                            FixtureSavingService fixtureSavingService, long pauseMs){
         this.fixtureDiscoveryClient = fixtureDiscoveryClient;
         this.tournamentCatalog = tournamentCatalog;
         this.leagueStandingsClient = leagueStandingsClient;
         this.fixtureSavingService = fixtureSavingService;
+        this.pauseMs = pauseMs;
     }
 
     // find fixtures of today and next day for selected leagues
@@ -67,7 +81,7 @@ public class FixtureDiscoveryService {
         for(int i = 0; i < tournaments.size(); i++){
             // rate-limit between rapid api calls. kept outside the try so an interrupt is not
             // swallowed, and skipped on the first pass so no time is wasted before any work
-            if (i > 0) Thread.sleep(DISCOVERY_RATE_LIMIT_MS);
+            if (i > 0) Thread.sleep(pauseMs);
 
             Tournament tournament = tournaments.get(i);
             // best-effort per tournament: one failing league must not abort the remaining ones
@@ -77,6 +91,8 @@ public class FixtureDiscoveryService {
 
                 LeagueTeam.Team[] leagueTopTeams = new LeagueTeam.Team[0];
                 if (tournament.isStanding()) {
+                    // a rapid request of its own: paced like the fixtures calls
+                    Thread.sleep(pauseMs);
                     List<Long> orderedTeamIds = leagueStandingsClient.fetchOrderedTeamIds(tournament.getId());
                     for (int position = 0; position < orderedTeamIds.size(); position++) {
                         positionByTeamId.put(orderedTeamIds.get(position), position + 1);
@@ -91,6 +107,9 @@ public class FixtureDiscoveryService {
                 // must not be stored as "not important", because that flag is frozen on insert
                 allFixtures.add(fixtureResponseDto);
                 importantFixtures.add(important);
+            } catch (InterruptedException e) {
+                // shutting down: not one tournament's failure
+                throw e;
             } catch (Exception e) {
                 logger.error("fixture discovery failed for tournament {}: {}",
                         tournament.getId(), e.getMessage());
