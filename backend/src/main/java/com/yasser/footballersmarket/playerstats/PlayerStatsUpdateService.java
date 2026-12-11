@@ -171,7 +171,10 @@ public class PlayerStatsUpdateService implements FixtureFinishedHandler {
         PlayerLeagueStats row = player.getLeagueStats();
         // first league appearance on record (e.g. an academy debut): this match starts his row
         if (row == null) {
-            row = new PlayerLeagueStats(player.getId(), 0, 0, 0, null, player);
+            // no id: a preset id makes save() merge, and @MapsId cannot derive it on a merge ("null
+            // identifier", which rolled back the whole fixture). left null, save() persists and the
+            // id comes from the player
+            row = new PlayerLeagueStats(0, 0, 0, null, player);
             player.setLeagueStats(row);
         }
         int games = orZero(row.getTotalNumOfGames());
@@ -186,7 +189,9 @@ public class PlayerStatsUpdateService implements FixtureFinishedHandler {
         PlayerChampionsLeagueStats row = player.getChampionsLeagueStats();
         // no row means no CL games so far (the seed stored one wherever the api had CL stats)
         if (row == null) {
-            row = new PlayerChampionsLeagueStats(player.getId(), 0, 0, 0, null, player);
+            // no id, as addToLeagueStats
+            row = new PlayerChampionsLeagueStats(0, 0, 0, null);
+            row.setPlayer(player);
             player.setChampionsLeagueStats(row);
         }
         int games = orZero(row.getTotalNumOfGames());
