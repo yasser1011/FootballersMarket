@@ -3,6 +3,7 @@ import axios from "axios";
 import { CircularProgress } from "@mui/material";
 import { apiBaseUrl } from "../config/Config";
 import { pointsBreakdown, signed } from "../worldcup/predictionPoints";
+import { leagueName } from "../cardssection/ClubFixtures/leagues";
 import "./PredictionHistory.css";
 
 const FETCH = { IDLE: "idle", LOADING: "loading", SUCCESS: "success", ERROR: "error" };
@@ -15,8 +16,18 @@ const pickLabel = (item) => {
     : item.away?.name;
 };
 
-// a user's finished-game prediction history (settled only) in a scrollable panel
-const UserPredictionHistory = ({ userId, username }) => {
+// a club history item in the world cup item's shape, which the rows below render: the score fields
+// are named differently, and the round gets its league in front (a club user predicts several)
+const fromClubItem = (item) => ({
+  ...item,
+  round: [leagueName(item.leagueId), item.round].filter(Boolean).join(" · "),
+  predictedHomeGoals: item.predictedHomeScore,
+  predictedAwayGoals: item.predictedAwayScore,
+});
+
+// a user's finished-game prediction history (settled only) in a scrollable panel. club picks in
+// club mode, world cup picks under /worldcup
+const UserPredictionHistory = ({ userId, username, worldCup = false }) => {
   const [status, setStatus] = useState(FETCH.IDLE);
   const [items, setItems] = useState([]);
 
@@ -28,11 +39,15 @@ const UserPredictionHistory = ({ userId, username }) => {
     }
     let active = true;
     setStatus(FETCH.LOADING);
+    const url = worldCup
+      ? `${apiBaseUrl}/wc/predictions/user/${userId}`
+      : `${apiBaseUrl}/predictions/user/${userId}`;
     axios
-      .get(`${apiBaseUrl}/wc/predictions/user/${userId}`)
+      .get(url)
       .then((res) => {
         if (active) {
-          setItems(res.data || []);
+          const data = res.data || [];
+          setItems(worldCup ? data : data.map(fromClubItem));
           setStatus(FETCH.SUCCESS);
         }
       })
@@ -40,7 +55,7 @@ const UserPredictionHistory = ({ userId, username }) => {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, worldCup]);
 
   if (!userId) {
     return (

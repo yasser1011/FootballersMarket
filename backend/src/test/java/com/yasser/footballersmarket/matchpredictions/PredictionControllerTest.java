@@ -99,6 +99,18 @@ class PredictionControllerTest extends BaseIntegrationTest {
         assertThat(shown.leagueId()).isEqualTo(39L);
     }
 
+    // the card's Yesterday page shows all of yesterday: at 21:00 a 19:00 match from the day before is
+    // 26 hours old, and a one-day window dropped it
+    @Test
+    void shouldStillListYesterdaysEarlyMatch() throws Exception {
+        Fixture earlyYesterday = fixture(5L, Instant.now().minus(26, ChronoUnit.HOURS), ARSENAL, MAN_CITY, true);
+
+        MvcResult result = mockMvc.perform(get("/api/fixtures/upcoming")).andExpect(status().isOk()).andReturn();
+
+        List<ClubFixtureResponse> fixtures = read(result, new TypeReference<>() {});
+        assertThat(fixtures).extracting(ClubFixtureResponse::id).contains(earlyYesterday.getId());
+    }
+
     // ---- making a pick ----
 
     @Test

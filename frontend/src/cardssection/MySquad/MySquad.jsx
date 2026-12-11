@@ -1,7 +1,8 @@
 import React, { useContext, useEffect, useState } from "react";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
-import { Button, CircularProgress, Typography } from "@mui/material";
+import { Button, CircularProgress, Tooltip, Typography } from "@mui/material";
+import WarningAmberRoundedIcon from "@mui/icons-material/WarningAmberRounded";
 import GroupsIcon from "@mui/icons-material/Groups";
 import ArrowDropUpIcon from "@mui/icons-material/ArrowDropUp";
 import ArrowDropDownIcon from "@mui/icons-material/ArrowDropDown";
@@ -137,6 +138,15 @@ const MySquad = () => {
                         alt=""
                       />
                       {p.name}
+                      {/* out of his club's squad 4 league games in a row, as on his details page */}
+                      {p.flagged && (
+                        <Tooltip title="Not in his club's squad for the last 4 league matches: he may have moved or be out injured">
+                          <WarningAmberRoundedIcon
+                            fontSize="inherit"
+                            style={{ color: "#ed6c02", marginLeft: "4px" }}
+                          />
+                        </Tooltip>
+                      )}
                     </span>
                     <span className="mysquad-row-rating">{ratingOf(p)}</span>
                     <span className="mysquad-row-prices">

@@ -24,9 +24,10 @@ import java.util.stream.Stream;
 // (validation, closing at kickoff) is PredictionService
 @Service
 public class PredictionQueryService {
-    // a day back keeps last night's matches on the card with their result and the points they
-    // paid; discovery stores today's and tomorrow's fixtures, so 3 days ahead covers all of them
-    static final Duration SHOWN_BEFORE_NOW = Duration.ofDays(1);
+    // the card has a page for yesterday's results: two days back covers ALL of yesterday in any
+    // viewer's time zone (one day back from 21:00 dropped yesterday's 19:00 match); the card filters
+    // by day. discovery stores today's and tomorrow's fixtures, so 3 days ahead covers all of them
+    static final Duration SHOWN_BEFORE_NOW = Duration.ofDays(2);
     static final Duration SHOWN_AFTER_NOW = Duration.ofDays(3);
 
     private final FixtureRepository fixtureRepository;

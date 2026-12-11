@@ -8,13 +8,15 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { StyledTableCell } from "../home/Home";
 import UserRankingTableBody from "./UserRankingTableBody";
 import UserPredictionHistory from "./UserPredictionHistory";
 
 const AllUserRankings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  // /worldcup/rankings shows world cup predictions, /rankings club ones
+  const { pathname } = useLocation();
   // selection can arrive via ?userId= (e.g. clicking a user in the Top Users home card)
   const [selected, setSelected] = useState({
     userId: searchParams.get("userId") || "",
@@ -55,6 +57,7 @@ const AllUserRankings = () => {
         <UserPredictionHistory
           userId={selected.userId}
           username={selected.username}
+          worldCup={pathname.startsWith("/worldcup")}
         />
       </div>
     </div>

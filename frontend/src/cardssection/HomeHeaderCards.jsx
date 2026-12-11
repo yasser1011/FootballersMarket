@@ -1,18 +1,18 @@
 import React from "react";
 import "./CardsSection.css";
-import FeaturedGame from "./FeaturedGame/FeaturedGame";
 import FeaturedPlayers from "./FeaturedPlayers/FeaturedPlayers";
 import UsersRanking from "./UsersRanking/UsersRanking";
 import MySquad from "./MySquad/MySquad";
 import WorldCupFixturesCard from "../worldcup/WorldCupFixturesCard";
+import ClubFixturesCard from "./ClubFixtures/ClubFixturesCard";
 
 const HomeHeaderCards = ({ worldCup = false }) => {
   return (
     <div className="cards-container-wrapper">
       <div className="cards-container">
-        {/* world cup mode shows upcoming WC matches + predictions; normal mode keeps the
-            existing featured (365) game card */}
-        {worldCup ? <WorldCupFixturesCard /> : <FeaturedGame />}
+        {/* the predictable matches of each mode: world cup fixtures, or the big league and CL
+            fixtures. (club mode used to show 365's featured game here -- FeaturedGame, kept) */}
+        {worldCup ? <WorldCupFixturesCard /> : <ClubFixturesCard />}
         <FeaturedPlayers worldCup={worldCup} />
         <MySquad />
         <UsersRanking worldCup={worldCup} />
