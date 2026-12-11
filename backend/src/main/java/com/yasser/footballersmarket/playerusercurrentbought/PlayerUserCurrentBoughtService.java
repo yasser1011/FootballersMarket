@@ -68,6 +68,7 @@ public class PlayerUserCurrentBoughtService {
                     playerDetailsResDto.getAvgRating(), player.getBuyPrice(), playerDetailsResDto.getPrice(),
                     playerDetailsResDto.getAreClubStatsUpdated(), playerDetailsResDto.getLeagueStats(),
                     player.getBoughtAt(), playerDetailsResDto.getWorldCupStats());
+            playerResponse.setFlagged(playerDetailsResDto.isFlagged());
             userPlayersList.add(playerResponse);
         }
         // sort list based on price desc
