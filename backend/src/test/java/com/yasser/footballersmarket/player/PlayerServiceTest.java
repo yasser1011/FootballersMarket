@@ -56,6 +56,26 @@ class PlayerServiceTest extends BaseIntegrationTest {
         assertThat(player1Res.getName()).isEqualTo(player1.getName());
     }
 
+    // the season seed leaves a player with no rating until his league is seeded; postgres sorts NULLs
+    // first in a descending sort, which put all those players at the top of the market table
+    @Test
+    void shouldListUnratedPlayersLastInTheMarketTable() {
+        LocalDate dob = LocalDate.of(1998, 1, 8);
+        Player unrated = new Player(1L, 10, "unrated", dob, "club1", "club1", null);
+        unrated.setLeagueStats(new PlayerLeagueStats(0, 0, (Double) null));
+        Player best = new Player(2L, 11, "best", dob, "club1", "club1", null);
+        best.setLeagueStats(new PlayerLeagueStats(1, 0, 7.2));
+        Player second = new Player(3L, 12, "second", dob, "club1", "club1", null);
+        second.setLeagueStats(new PlayerLeagueStats(0, 1, 6.4));
+        playerService.savePlayersList(java.util.List.of(unrated, best, second));
+
+        java.util.List<Long> order = playerService.getHomePagePlayerData(0, false, null).getContent().stream()
+                .map(PlayerDetailsResDto::getId)
+                .toList();
+
+        org.assertj.core.api.Assertions.assertThat(order).containsExactly(2L, 3L, 1L);
+    }
+
     @Test
     void updatePlayerLeagueStatsInsertsRowWhenPlayerHasNone() {
         // mimics a world-cup-seeded player: exists in db but has NO league_stats row.

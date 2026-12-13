@@ -17,6 +17,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.JpaSort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
@@ -281,7 +282,11 @@ public class PlayerService {
             return playerRepository.getWorldCupHomePagePlayers(teamId, wcPageData)
                     .map(this::convertPlayerEntityToPlayerDto);
         }
-        Pageable pageData = PageRequest.of(pageNum, 50, Sort.by("ls.rating").descending().and(Sort.by("id").ascending()));
+        // a player with no rating yet (zeroed by the season seed, not reached yet) goes LAST: postgres
+        // puts NULLs first in a descending sort, so they topped the table. Sort's nullsLast() is not
+        // rendered for an @Query in this spring data version, hence the expression
+        Pageable pageData = PageRequest.of(pageNum, 50,
+                JpaSort.unsafe(Sort.Direction.DESC, "coalesce(ls.rating, -1)").and(Sort.by("id").ascending()));
         Page<Player> homePagePlayers = playerRepository.getHomePagePlayers(pageData);
         Page<PlayerDetailsResDto> map = homePagePlayers.map(this::convertPlayerEntityToPlayerDto);
         return map;

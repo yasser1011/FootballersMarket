@@ -46,7 +46,7 @@ const PlayerLastRatings = ({ FETCH_STATUS, fetchStatus, playerLastRatings }) => 
           variant="outlined"
         >
           <div className="title-style">Latest Ratings</div>
-          <div style={{ marginTop: "70px" }}>
+          <div style={{ marginTop: "24px", padding: "0 6px" }}>
             <div className="player-latest-avg-rating-wrapper">
               <div className="player-latest-avg-rating-title">
                 Average Rating

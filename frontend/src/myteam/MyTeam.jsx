@@ -58,7 +58,7 @@ const MyTeam = () => {
                 <StyledTableCell align="center">Position</StyledTableCell>
                 <StyledTableCell align="center">Rating</StyledTableCell>
                 <StyledTableCell align="center">Goals</StyledTableCell>
-                <StyledTableCell align="center">Asissts</StyledTableCell>
+                <StyledTableCell align="center">Assists</StyledTableCell>
                 <StyledTableCell align="center">Buy Price</StyledTableCell>
                 <StyledTableCell align="center">Price</StyledTableCell>
                 <StyledTableCell align="center"></StyledTableCell>
