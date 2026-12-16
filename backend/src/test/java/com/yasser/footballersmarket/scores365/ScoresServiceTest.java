@@ -3,6 +3,7 @@ package com.yasser.footballersmarket.scores365;
 
 import com.yasser.footballersmarket.player.Player;
 import com.yasser.footballersmarket.player.PlayerRepository;
+import com.yasser.footballersmarket.player.PlayerService;
 import com.yasser.footballersmarket.player.dto.PlayerDetailsResDto;
 import com.yasser.footballersmarket.scores365.dto.PlayerLeagueStats;
 import com.yasser.footballersmarket.playerstats.PlayerLeagueStatsRepository;
@@ -26,6 +27,9 @@ class ScoresServiceTest extends BaseIntegrationTest {
 
     @Autowired
     private ScoresService scoresService;
+    // the details flow moved here from ScoresService
+    @Autowired
+    private PlayerService playerService;
     @Autowired
     private PlayerRepository playerRepository;
     @Autowired
@@ -50,7 +54,7 @@ class ScoresServiceTest extends BaseIntegrationTest {
         player.setLeagueStats(playerLeagueStats);
         playerRepository.save(player);
 
-        PlayerDetailsResDto playerDetailsById = scoresService.getPlayerDetailsById(player.getSofascoreId());
+        PlayerDetailsResDto playerDetailsById = playerService.getPlayerDetails(player.getSofascoreId());
         assertThat(playerDetailsById).isNotNull();
         assertThat(playerDetailsById.getLeagueStats()).isNotNull();
         assertThat(playerDetailsById.getLeagueStats().getRating()).isEqualTo(playerLeagueStats.getRating());
@@ -60,7 +64,7 @@ class ScoresServiceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnDataFromWebServiceIfClubsAreNotMatchingAndUpdateDb(){
+    void shouldRefreshAnExternallyMaintainedPlayerFrom365AndUpdateDb(){
         PlayerDetailsDto playerWebServiceResponse = new PlayerDetailsDto();
         PlayerLeagueStats playerLeagueStatsWebServiceResponse = new PlayerLeagueStats(2, 2, 2, 6.7);
         playerWebServiceResponse.setName("Mr.Kane");
@@ -70,12 +74,14 @@ class ScoresServiceTest extends BaseIntegrationTest {
 
         Player player = new Player(1L, 20,  "bayern", "tottenham","photo url", "club photo");
         player.setName("kane");
+        // kept current by 365, not by our fixtures: Player.refreshesExternally
+        player.setUpdatedBy("sofascore");
         com.yasser.footballersmarket.playerstats.PlayerLeagueStats playerLeagueStats = new
                 com.yasser.footballersmarket.playerstats.PlayerLeagueStats(1, 1, 2, 8.3);
         player.setLeagueStats(playerLeagueStats);
         playerRepository.save(player);
 
-        PlayerDetailsResDto playerDetailsById = scoresService.getPlayerDetailsById(player.getSofascoreId());
+        PlayerDetailsResDto playerDetailsById = playerService.getPlayerDetails(player.getSofascoreId());
         assertThat(playerDetailsById).isNotNull();
         assertThat(playerDetailsById.getLeagueStats()).isNotNull();
         assertThat(playerDetailsById.getLeagueStats().getRating()).isEqualTo(playerLeagueStatsWebServiceResponse.getRating());
@@ -89,7 +95,7 @@ class ScoresServiceTest extends BaseIntegrationTest {
     }
 
     @Test
-    void shouldReturnDataFromDatabaseIfClubsNamesAreMatching(){
+    void shouldReturnAFixtureMaintainedPlayerFromTheDatabase(){
         PlayerDetailsDto playerWebServiceResponse = new PlayerDetailsDto();
         PlayerLeagueStats playerLeagueStatsWebServiceResponse = new PlayerLeagueStats(2, 2, 2, 6.7);
         playerWebServiceResponse.setName("Mr.Kane");
@@ -104,7 +110,7 @@ class ScoresServiceTest extends BaseIntegrationTest {
         player.setLeagueStats(playerLeagueStats);
         playerRepository.save(player);
 
-        PlayerDetailsResDto playerDetailsById = scoresService.getPlayerDetailsById(player.getSofascoreId());
+        PlayerDetailsResDto playerDetailsById = playerService.getPlayerDetails(player.getSofascoreId());
         assertThat(playerDetailsById).isNotNull();
         assertThat(playerDetailsById.getLeagueStats()).isNotNull();
         assertThat(playerDetailsById.getLeagueStats().getRating()).isEqualTo(player.getLeagueStats().getRating());

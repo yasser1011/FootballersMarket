@@ -92,6 +92,10 @@
     gap: 10px;
     align-items: center;
 }
+/* "My Squad" and "1620 Pts" stay on one line each; below 1000px the menu button takes over */
+.navbar-user-data > *{
+    white-space: nowrap;
+}
 
 .toggle-button{
     position: absolute;
@@ -147,7 +151,7 @@
 }
 
 
-@media (min-width: 851px) and (max-width: 1100px) {
+@media (min-width: 1001px) and (max-width: 1100px) {
     .app-name{
         display: none;
     }
@@ -161,7 +165,8 @@
     }
 }
 
-@media (min-width: 600px) and (max-width: 850px) {
+/* the signed-in links (My Squad, Rankings, Signout, points, name) need ~1000px beside the search */
+@media (min-width: 600px) and (max-width: 1000px) {
     .search{
         width: 230px;
     }

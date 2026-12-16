@@ -1,6 +1,7 @@
 package com.yasser.footballersmarket.rapidapi.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.yasser.footballersmarket.rapidapi.RapidNames;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
@@ -32,6 +33,22 @@ public class PlayerInfo {
         this.age = age;
         this.firstname = firstname;
         this.lastname = lastname;
+    }
+
+    // names arrive html-escaped (RapidNames)
+    @JsonProperty("name")
+    private void setName(String name) {
+        this.name = RapidNames.unescape(name);
+    }
+
+    @JsonProperty("firstname")
+    private void setFirstname(String firstname) {
+        this.firstname = RapidNames.unescape(firstname);
+    }
+
+    @JsonProperty("lastname")
+    private void setLastname(String lastname) {
+        this.lastname = RapidNames.unescape(lastname);
     }
 
     @JsonProperty("birth")

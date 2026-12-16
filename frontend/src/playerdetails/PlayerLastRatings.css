@@ -18,9 +18,9 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    /* this height to position the rating line up or down */
-    margin-top: 50px;
-    height: 150px; 
+    /* close under the average, so the two read as one block */
+    margin-top: 14px;
+    height: 150px;
     background-color: rgba(229, 233, 239, 0.4);
     border-radius: 8px;
     margin-left: 5px;

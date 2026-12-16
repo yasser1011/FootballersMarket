@@ -14,9 +14,6 @@ public interface PlayerUserCurrentBoughtRepository extends JpaRepository<PlayerU
 //    PlayerUserCurrentBoughtDao findOneByUserIdAndPlayerId(Long userId, Long playerId);
     PlayerUserCurrentBought findOneByUserIdAndPlayerId(Long userId, Long playerId);
 
-    @Query("select pu from PlayerUserCurrentBought pu join pu.player p where p.sofascoreId = ?1")
-    List<PlayerUserCurrentBought> getPlayerCurrBoughtTransactions(Integer playerSofascoreId);
-
     @Query("select new com.yasser.footballersmarket.playerusercurrentbought.PlayerUserCurrentBought(pu.id, pu.buyPrice, pu.userId, pu.playerId, pu.player, pu.boughtAt) from PlayerUserCurrentBought pu where pu.userId = ?1")
     List<PlayerUserCurrentBought> getUserCurrBoughtPlayers(Long userId);
 
@@ -29,10 +26,6 @@ public interface PlayerUserCurrentBoughtRepository extends JpaRepository<PlayerU
     @Modifying
     @Query("delete from PlayerUserCurrentBought pu where pu.player in (select p from Player p where p.sofascoreId = ?1)")
     void deletePlayerCurrBoughtTransactions(Integer playerSofascoreId);
-
-    @Modifying
-    @Query("delete from PlayerUserCurrentBought pu where pu.player in (select p from Player p where p.sofascoreId in ?1)")
-    void deleteAllPlayersCurrBoughtTransactions(List<Integer> playerSofascoreId);
 
     @Modifying
     @Query("delete from PlayerUserCurrentBought pu where pu.userId = ?1 and pu.playerId = ?2")

@@ -8,7 +8,6 @@ import {
 import React, { useContext, useState } from "react";
 import DoneOutlinedIcon from "@mui/icons-material/DoneOutlined";
 import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
-import useMediaQuery from "@mui/material/useMediaQuery";
 import axios from "axios";
 import { UserContext } from "../Context/UserContext";
 import { apiBaseUrl } from "../config/Config";
@@ -23,17 +22,18 @@ export const TransactionConfirmModal = ({
   setPlayerDetails,
   setOuterTransactionConfirmNotificationOpen,
 }) => {
+  // the same frame as the prediction modal (ClubPredictionModal): rounded, no border, fits a phone
   const style = {
     position: "absolute",
     top: "50%",
     left: "50%",
     transform: "translate(-50%, -50%)",
-    width: useMediaQuery("(min-width:600px)") ? 500 : 380,
-    minHeight: 100,
+    width: 440,
+    maxWidth: "92vw",
     bgcolor: "background.paper",
-    border: "2px solid #000",
+    borderRadius: "10px",
     boxShadow: 24,
-    p: 4,
+    p: 3,
   };
 
   const { userData, setUserData } = useContext(UserContext);
@@ -56,31 +56,14 @@ export const TransactionConfirmModal = ({
     TRANSACTION_STATUSES.IDLE
   );
 
-  const SELL_LOCK_HOURS = 48; // mirrors backend TransactionService.SELL_LOCK_HOURS
-
-  // how long until a freshly bought player can be sold, derived from boughtAt
-  const sellWaitText = (boughtAt) => {
-    if (!boughtAt) return "48 hours after buying";
-    const unlockMs =
-      new Date(boughtAt).getTime() + SELL_LOCK_HOURS * 60 * 60 * 1000;
-    const msLeft = unlockMs - Date.now();
-    if (msLeft <= 0) return "now";
-    const hours = Math.floor(msLeft / (60 * 60 * 1000));
-    const minutes = Math.floor((msLeft % (60 * 60 * 1000)) / (60 * 1000));
-    return `${hours}h ${minutes}m`;
-  };
-
   // human message for each backend transaction error type (TransactionError.errorType)
   const messageForError = (err) => {
     switch (err.errorType) {
       case "max_buy":
         return "Your squad is full — you can hold at most 4 players. Sell one first.";
-      case "sell_locked":
-        return `You can't sell this player yet — try again in ${sellWaitText(
-          transactionType.boughtAt
-        )}.`;
       case "live_match":
-        return "This player is in a live match right now — you can buy him after it ends.";
+        // the backend blocks both directions while his club is playing
+        return "This player's match is being played — he can't be bought or sold until it ends.";
       case "already_owned":
         return "You already own this player.";
       case "insufficient_points":
@@ -264,79 +247,62 @@ export const TransactionConfirmModal = ({
               <Typography
                 style={{ fontSize: "0.8rem", color: "#666", marginTop: "6px" }}
               >
-                Note: you can hold at most 4 players, and a player can't be sold
-                until 48 hours after you buy him.
+                Note: you can hold at most 4 players.
               </Typography>
             )}
+            {/* the outcome, on its own line above the buttons */}
+            {(transactionStatus.name === "success" ||
+              transactionStatus.name === "error") && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  marginTop: "16px",
+                  fontSize: "0.85rem",
+                  color: transactionStatus.name === "success" ? "#1a7f37" : "#d32f2f",
+                }}
+              >
+                {transactionStatus.name === "success" ? (
+                  <DoneOutlinedIcon fontSize="small" />
+                ) : (
+                  <CloseOutlinedIcon fontSize="small" />
+                )}
+                <span>{transactionStatus.msg}</span>
+              </div>
+            )}
+
+            {/* the prediction modal's order: a quiet Cancel, then the action */}
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-around",
-                alignItems: "right",
-                marginTop: "30px",
+                justifyContent: "flex-end",
+                gap: "10px",
+                marginTop: "20px",
               }}
             >
-              {(transactionStatus.name === "success" ||
-                transactionStatus.name === "error") && (
-                <div
-                  style={{
-                    width: "300px",
-                    backgroundColor: "lightgray",
-                    display: "flex",
-                    justifyContent: "left",
-                    alignItems: "center",
-                    borderRadius: "5px",
-                  }}
-                >
-                  {transactionStatus.name === "success" ? (
-                    <DoneOutlinedIcon
-                      style={{
-                        backgroundColor: "green",
-                        borderRadius: "50%",
-                        marginRight: "8px",
-                        marginLeft: "5px",
-                      }}
-                    />
-                  ) : (
-                    <CloseOutlinedIcon
-                      style={{
-                        backgroundColor: "green",
-                        borderRadius: "50%",
-                        marginRight: "8px",
-                        marginLeft: "5px",
-                      }}
-                    />
-                  )}
-
-                  <div>{transactionStatus.msg}</div>
-                </div>
-              )}
-
-              <div>
-                <Button
-                  style={{ width: "80px" }}
-                  variant="contained"
-                  size="small"
-                  disabled={confirmTransactionBtnDisabled}
-                  onClick={makeTransaction}
-                >
-                  {transactionStatus.name === "loading" ? (
-                    <CircularProgress size="1.4rem" />
-                  ) : (
-                    "Confirm"
-                  )}
-                </Button>
-                <Button
-                  style={{ width: "80px", marginLeft: "10px" }}
-                  variant="contained"
-                  size="small"
-                  color="error"
-                  onClick={handleClose}
-                  disabled={confirmTransactionBtnDisabled}
-                >
-                  Cancel
-                </Button>
-              </div>
+              <Button
+                size="small"
+                variant="outlined"
+                color="inherit"
+                onClick={handleClose}
+                disabled={confirmTransactionBtnDisabled}
+              >
+                Cancel
+              </Button>
+              <Button
+                style={{ minWidth: "80px" }}
+                variant="contained"
+                size="small"
+                disabled={confirmTransactionBtnDisabled}
+                onClick={makeTransaction}
+              >
+                {transactionStatus.name === "loading" ? (
+                  <CircularProgress size="1.2rem" />
+                ) : (
+                  "Confirm"
+                )}
+              </Button>
             </div>
           </div>
         </Box>

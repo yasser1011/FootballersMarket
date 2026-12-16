@@ -6,6 +6,7 @@ import com.yasser.footballersmarket.playerstats.PlayerWorldCupStats;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import javax.persistence.*;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Period;
@@ -59,6 +60,25 @@ public class Player {
     private String clubPhotoUrl;
 
     private String updatedBy;
+
+    // consecutive league fixtures of his team he was not in the squad for. at this many he is
+    // flagged: hidden from the home table and maintained externally (he has probably left for a
+    // club we do not cover, or is out long-term). any squad appearance resets it to 0
+    public static final int MISSED_MATCHES_TO_FLAG = 4;
+
+    // api-football id of the club he was last seen playing for in a fixture. null until his first
+    // appearance after fixture tracking began -- a player never seen cannot be flagged
+    private Long teamId;
+    // null on rows from before the column existed; read as 0
+    private Integer missedMatches = 0;
+
+    // an externally refreshed player's data counts as current this long: a player rarely plays twice
+    // in under 3 days (the premier league's 48h festive turnarounds don't matter, fixtures maintain it)
+    public static final Duration EXTERNAL_REFRESH_MAX_AGE = Duration.ofDays(3);
+
+    // when his stats were last written from the external service. only meaningful while he
+    // refreshes externally; null = never (or before the column existed), i.e. stale
+    private Instant externallyRefreshedAt;
 
     public Player(){}
 //
@@ -357,4 +377,61 @@ public class Player {
 //
 //        return Period.between(dateOfBirth, currentDate).getYears();
 //    }
+
+    public Long getTeamId() {
+        return teamId;
+    }
+
+    public void setTeamId(Long teamId) {
+        this.teamId = teamId;
+    }
+
+    public Integer getMissedMatches() {
+        return missedMatches;
+    }
+
+    public void setMissedMatches(Integer missedMatches) {
+        this.missedMatches = missedMatches;
+    }
+
+    public boolean isFlagged() {
+        return isFlagged(missedMatches);
+    }
+
+    public static boolean isFlagged(Integer missedMatches) {
+        return missedMatches != null && missedMatches >= MISSED_MATCHES_TO_FLAG;
+    }
+
+    // THE refresh rule, shared by the details page, rankings and portfolio: fetch his stats from the
+    // external service and write them over ours only when the fixtures do not maintain him --
+    // a "sofascore"/"sofascore_buy" player, or a flagged one (his matches are no longer in our
+    // fixtures, so our numbers would freeze). every other player's stats come from fixtures alone,
+    // and an external write would fight them.
+    // static so the rankings path, which reads raw columns rather than an entity, can use it too
+    public static boolean refreshesExternally(String updatedBy, Integer missedMatches) {
+        boolean externallyMaintained = updatedBy != null && updatedBy.contains("sofascore");
+        return externallyMaintained || isFlagged(missedMatches);
+    }
+
+    public boolean refreshesExternally() {
+        return refreshesExternally(updatedBy, missedMatches);
+    }
+
+    // an externally refreshed player whose stored data is older than EXTERNAL_REFRESH_MAX_AGE (or
+    // was never refreshed): what a buy or sell refreshes before pricing him. fixture-maintained
+    // players are never stale -- their data is the fixtures'
+    public static boolean needsExternalRefresh(String updatedBy, Integer missedMatches,
+                                               Instant externallyRefreshedAt, Instant now) {
+        if (!refreshesExternally(updatedBy, missedMatches)) return false;
+        return externallyRefreshedAt == null
+                || externallyRefreshedAt.isBefore(now.minus(EXTERNAL_REFRESH_MAX_AGE));
+    }
+
+    public Instant getExternallyRefreshedAt() {
+        return externallyRefreshedAt;
+    }
+
+    public void setExternallyRefreshedAt(Instant externallyRefreshedAt) {
+        this.externallyRefreshedAt = externallyRefreshedAt;
+    }
 }

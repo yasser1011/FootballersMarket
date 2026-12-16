@@ -33,6 +33,11 @@ const StyledTableRow = styled(TableRow)(({ theme }) => ({
 export const getAge = (birthDate) =>
   Math.floor((new Date() - new Date(birthDate).getTime()) / 3.15576e10);
 
+// no rating yet (no game this season, or his league not seeded yet) comes as 0 or null: shown as a
+// dash, not 0 -- he is priced as an ordinary player meanwhile, not as one rated 0
+export const displayRating = (rating) =>
+  rating == null || rating <= 0 ? "–" : rating;
+
 export default function HomeTable({
   fetchPlayersUrl,
   worldCup = false,
@@ -220,7 +225,7 @@ export default function HomeTable({
               >
                 {worldCup
                   ? player.worldCupStats?.rating?.toFixed(2)
-                  : player.avgRating}
+                  : displayRating(player.avgRating)}
               </StyledTableCell>
               <StyledTableCell
                 className="table-player-col-name-style"

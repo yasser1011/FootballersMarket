@@ -5,8 +5,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Map;
 
 public class PlayerStats {
+    private Long teamId;
     private String team;
     private String teamLogo;
+    // the competition this entry counts: one entry per club and competition he played in
+    private Long leagueId;
     private Integer numOfGames;
     private String position;
     // returned as string from Api
@@ -17,8 +20,18 @@ public class PlayerStats {
     @SuppressWarnings("unchecked")
     @JsonProperty("team")
     private void getTeamName(Map<String,Object> team) {
+        this.teamId = asLong(team.get("id"));
         this.team = (String)team.get("name");
         this.teamLogo = (String)team.get("logo");
+    }
+
+    @JsonProperty("league")
+    private void getLeagueData(Map<String,Object> league) {
+        this.leagueId = asLong(league.get("id"));
+    }
+
+    private static Long asLong(Object value) {
+        return value instanceof Number number ? number.longValue() : null;
     }
 
     @SuppressWarnings("unchecked")
@@ -55,6 +68,25 @@ public class PlayerStats {
         this.rating = rating;
         this.goals = goals;
         this.assists = assists;
+    }
+
+    // for tests: an entry of one club in one competition
+    public PlayerStats(Long teamId, String team, Long leagueId, Integer numOfGames, String rating, Integer goals, Integer assists) {
+        this.teamId = teamId;
+        this.team = team;
+        this.leagueId = leagueId;
+        this.numOfGames = numOfGames;
+        this.rating = rating;
+        this.goals = goals;
+        this.assists = assists;
+    }
+
+    public Long getTeamId() {
+        return teamId;
+    }
+
+    public Long getLeagueId() {
+        return leagueId;
     }
 
     public String getTeam() {

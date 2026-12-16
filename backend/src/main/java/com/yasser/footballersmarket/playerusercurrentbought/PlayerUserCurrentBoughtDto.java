@@ -29,6 +29,9 @@ public class PlayerUserCurrentBoughtDto {
     private LocalDateTime boughtAt;
     // tournament stats (incl. the WC rating) for squad players who are WC participants; null otherwise
     private PlayerWorldCupStats worldCupStats;
+    // out of his club's squad MISSED_MATCHES_TO_FLAG league games in a row: the squad marks him, as
+    // his details page does (PlayerDetailsResDto.isFlagged)
+    private boolean flagged;
 
     public PlayerUserCurrentBoughtDto(){}
 
@@ -128,5 +131,13 @@ public class PlayerUserCurrentBoughtDto {
 
     public PlayerWorldCupStats getWorldCupStats() {
         return worldCupStats;
+    }
+
+    public boolean isFlagged() {
+        return flagged;
+    }
+
+    public void setFlagged(boolean flagged) {
+        this.flagged = flagged;
     }
 }
