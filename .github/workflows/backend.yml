@@ -50,6 +50,7 @@ jobs:
             SPRING_DATASOURCE_PASSWORD=${{ secrets.SPRING_DATASOURCE_PASSWORD }}
             JWT_SECRET_KEY=${{ secrets.JWT_SECRET_KEY }}
             X_RAPIDAPI_KEY=${{ secrets.X_RAPIDAPI_KEY }}
+            SEASON_SEED=${{ vars.SEASON_SEED || 'false' }}
           EOF
           ls -a
       - name: copy jar, dockerfile, .env to aws server
