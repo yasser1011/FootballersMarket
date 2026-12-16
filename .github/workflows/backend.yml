@@ -26,12 +26,21 @@ jobs:
           distribution: "corretto"
           cache: "maven"
 
+      # the tests' postgres image from Google's Docker Hub mirror, tagged with the name the tests ask for,
+      # so testcontainers finds it locally and never pulls from Docker Hub (429 rate limit on shared runners)
+      - name: pull the test database image from the mirror
+        run: |
+          docker pull mirror.gcr.io/library/postgres:16-alpine
+          docker tag mirror.gcr.io/library/postgres:16-alpine postgres:16-alpine
+
       - name: generate jar with maven
         env: # to have env variables available in the tests
           JWT_SECRET_KEY: ${{ secrets.JWT_SECRET_KEY }}
           X_RAPIDAPI_KEY: ${{ secrets.X_RAPIDAPI_KEY }}
+          # ryuk only removes test containers afterwards; the runner is thrown away, and its image is on Docker Hub
+          TESTCONTAINERS_RYUK_DISABLED: "true"
         run: |
-          mvn clean package
+          mvn -B -s ../.github/ci-maven-settings.xml clean package
           ls -h
 
       - name: setup ssh key
