@@ -140,7 +140,7 @@ public class SeasonSeedWriter {
             player.setRapidApiClub(update.club().getName());
         }
         player.setMissedMatches(0);
-        if (SOFASCORE.equals(player.getUpdatedBy())) player.setUpdatedBy(FIXTURE_MAINTAINED);
+        if (player.getUpdatedBy() == null || SOFASCORE.equals(player.getUpdatedBy())) player.setUpdatedBy(FIXTURE_MAINTAINED);
     }
 
     // his CL total replaces his CL row; his club and who maintains him are the league run's business

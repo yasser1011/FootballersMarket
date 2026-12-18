@@ -62,12 +62,17 @@ public class PlayerRecentMatchService {
                             // it is left out rather than mixing the two id spaces (unused by the page)
                             null,
                             row.getFixtureDate() != null ? row.getFixtureDate().atZone(ZoneOffset.UTC).toLocalDate() : null);
-                    // a club we maintain carries its teammates' 365 badge; any other club has none
+                    // the club's 365 badge; a club without one yet: the one most of its players carry
                     match.setOpponentTeamPhotoUrl(badges.computeIfAbsent(row.getOpponentTeamId(),
-                            playerRepository::findMostCommonClubPhotoUrlOfTeam));
+                            teamId -> badgeOf(opponents.get(teamId), teamId)));
                     return match;
                 })
                 .toList());
+    }
+
+    private String badgeOf(Team team, Long teamId) {
+        if (team != null && team.getBadgeUrl() != null) return team.getBadgeUrl();
+        return teamId == null ? null : playerRepository.findMostCommonClubPhotoUrlOfTeam(teamId);
     }
 
     private static String opponentName(Map<Long, Team> opponents, PlayerMatchRating row) {

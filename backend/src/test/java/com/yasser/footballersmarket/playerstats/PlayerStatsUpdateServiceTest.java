@@ -274,6 +274,18 @@ class PlayerStatsUpdateServiceTest {
     }
 
     @Test
+    void shouldMakeAnOldPlayerWithNoMarkerFixtureMaintained() {
+        Fixture fixture = givenLeagueFixture();
+        Player old = playerWithLeagueRow(SAKA_ID, null, 10, 7.0, 3, 1);
+        givenKnownPlayers(old);
+
+        service.onFixtureFinished(fixture, result(entry(SAKA_ID, 90, "7.5", 0, 0)));
+
+        assertThat(old.getUpdatedBy()).isEqualTo(PlayerStatsUpdateService.FIXTURE_MAINTAINED);
+        verify(playerRepository).saveAll(List.of(old));
+    }
+
+    @Test
     void shouldNeverTouchASofascoreBuyPlaceholder() {
         Fixture fixture = givenLeagueFixture();
         Player placeholder = playerWithLeagueRow(SAKA_ID, "sofascore_buy", 10, 7.0, 3, 1);
@@ -307,8 +319,8 @@ class PlayerStatsUpdateServiceTest {
     @Test
     void shouldFlagAPlayerOnHisFourthMissInARow() {
         Fixture fixture = givenLeagueFixture();
-        Player saka = atArsenal(playerWithLeagueRow(SAKA_ID, null, 10, 7.0, 3, 1), 0);
-        Player rice = atArsenal(playerWithLeagueRow(RICE_ID, null, 10, 7.0, 0, 0), 3);
+        Player saka = atArsenal(playerWithLeagueRow(SAKA_ID, "fixture", 10, 7.0, 3, 1), 0);
+        Player rice = atArsenal(playerWithLeagueRow(RICE_ID, "fixture", 10, 7.0, 0, 0), 3);
         givenKnownPlayers(saka);
         when(playerRepository.findByTeamIdIn(any())).thenReturn(List.of(saka, rice));
 

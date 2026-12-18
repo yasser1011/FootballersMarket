@@ -32,13 +32,52 @@
   text-align: center;
   padding: 20px;
 }
-.pred-history-title {
+/* title + club / world cup tabs, pinned while the list scrolls */
+.pred-history-header {
   position: sticky;
   top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   background: var(--app-primary);
   color: #fff;
-  padding: 10px 14px;
+  padding: 8px 10px 8px 14px;
+}
+.pred-history-title {
   font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pred-history-tabs {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.15);
+}
+.pred-history-tab {
+  border: none;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+  color: #fff;
+  background: transparent;
+}
+.pred-history-tab-active {
+  background: #fff;
+  color: var(--app-primary);
+  font-weight: 600;
+}
+.pred-history-tab:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
 }
 .pred-history-list {
   padding: 8px 12px 12px;

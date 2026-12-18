@@ -36,12 +36,13 @@ public interface PlayerRepository extends JpaRepository<Player, Long> {
     Player findPlayerById(Long id);
 
     // left join fetch world cup stats so the pricing strategy reads them without an n+1 per player.
-    // flagged players (missed MISSED_MATCHES_TO_FLAG league fixtures in a row) are left out of the
-    // market table only -- search, rankings and portfolios still see them
+    // the market table lists only players our fixtures maintain: an externally maintained one
+    // (sofascore, sofascore_buy, or flagged -- missed MISSED_MATCHES_TO_FLAG league fixtures in a row)
+    // and an old one nobody maintains are left out -- search, rankings and portfolios still see them
     @Query(value = "SELECT p FROM Player p join p.leagueStats ls left join fetch p.worldCupStats wcs "
-            + "where coalesce(p.missedMatches, 0) < " + Player.MISSED_MATCHES_TO_FLAG,
+            + "where p.updatedBy = 'fixture' and coalesce(p.missedMatches, 0) < " + Player.MISSED_MATCHES_TO_FLAG,
             countQuery = "SELECT count(p) FROM Player p join p.leagueStats ls "
-            + "where coalesce(p.missedMatches, 0) < " + Player.MISSED_MATCHES_TO_FLAG)
+            + "where p.updatedBy = 'fixture' and coalesce(p.missedMatches, 0) < " + Player.MISSED_MATCHES_TO_FLAG)
     Page<Player> getHomePagePlayers(Pageable pageable);
 
     // the squad we expect a club to field: every player last seen playing for it

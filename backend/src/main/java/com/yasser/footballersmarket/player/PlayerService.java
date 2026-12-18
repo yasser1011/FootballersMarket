@@ -1,6 +1,8 @@
 package com.yasser.footballersmarket.player;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.yasser.footballersmarket.fixture.Team;
+import com.yasser.footballersmarket.fixture.TeamRepository;
 import com.yasser.footballersmarket.pricing.PlayerPricingData;
 import com.yasser.footballersmarket.pricing.PriceStrategy;
 import com.yasser.footballersmarket.player.dto.PlayerDetailsResDto;
@@ -27,6 +29,10 @@ import org.springframework.transaction.support.TransactionTemplate;
 import javax.persistence.EntityNotFoundException;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -36,6 +42,7 @@ public class PlayerService {
     private final PriceStrategy priceStrategy;
     private final ScoresService scoresService;
     private final PlayerRecentMatchService recentMatchService;
+    private final TeamRepository teamRepository;
     // for the write after an external call: the methods making that call run outside any
     // transaction, and calling a @Transactional method of this class from them would bypass the
     // proxy and run with none at all
@@ -47,12 +54,14 @@ public class PlayerService {
                          PriceStrategy priceStrategy,
                          ScoresService scoresService,
                          PlayerRecentMatchService recentMatchService,
+                         TeamRepository teamRepository,
                          PlatformTransactionManager transactionManager) {
         this.playerRepository = playerRepository;
         this.playerLeagueStatsService = playerLeagueStatsService;
         this.priceStrategy = priceStrategy;
         this.scoresService = scoresService;
         this.recentMatchService = recentMatchService;
+        this.teamRepository = teamRepository;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -161,18 +170,18 @@ public class PlayerService {
     }
 
     // writes what 365 reports for an externally refreshed player in ONE transaction -- his league
-    // stats (and updatedBy, see updatePlayerLeagueStatsDetails) and, when flagged, the club he has
-    // probably moved to -- then mirrors it on the dto and reprices it
+    // stats (and updatedBy, see updatePlayerLeagueStatsDetails) and his club and badge (he is not
+    // shown at a team of ours, see Player.showsTeamClub) -- then mirrors it on the dto and reprices it
     private void applyExternalRefresh(PlayerDetailsResDto stored, PlayerDetailsDto external) {
         logger.info("player refreshed from external service, external id {} internal id {}",
                 stored.getExternalServicePlayerId(), stored.getId());
-        boolean flagged = stored.isFlagged();
         String clubName = external.getClubName();
         String clubPhotoUrl = scoresService.clubPhotoUrl(external.getClubId());
         boolean hasLeagueStats = external.getLeagueStats() != null;
 
         transactionTemplate.executeWithoutResult(status -> {
-            if (flagged) updatePlayerClubFromExternal(stored.getId(), clubName, clubPhotoUrl);
+            // the external service maintains him, his club included: a sofascore player can move too
+            updatePlayerClubFromExternal(stored.getId(), clubName, clubPhotoUrl);
             // its own instance: saving attaches it to the player and the session, the dto keeps another
             if (hasLeagueStats) {
                 updatePlayerLeagueStatsDetails(stored.getId(), scoresService.createLeagueStatsDto(external.getLeagueStats()));
@@ -183,10 +192,8 @@ public class PlayerService {
             }
         });
 
-        if (flagged) {
-            if (clubName != null) stored.setExternalServicePlayerClub(clubName);
-            if (clubPhotoUrl != null) stored.setClubPhotoUrl(clubPhotoUrl);
-        }
+        if (clubName != null) stored.setExternalServicePlayerClub(clubName);
+        if (clubPhotoUrl != null) stored.setClubPhotoUrl(clubPhotoUrl);
         if (hasLeagueStats) {
             stored.setLeagueStats(scoresService.createLeagueStatsDto(external.getLeagueStats()));
             // league rating just changed: reprice
@@ -263,8 +270,8 @@ public class PlayerService {
         playerRepository.save(playerEntity);
     }
 
-    // a flagged player has most likely moved to a club we do not cover; the external refresh knows
-    // which one, so his club name and badge follow it instead of showing the club he left.
+    // an externally maintained player shows the club the external service reports: a flagged one has
+    // most likely moved to a club we do not cover, and a sofascore one can move like anyone.
     // null values (external service did not say) leave the stored ones alone
     public void updatePlayerClubFromExternal(Long playerId, String clubName, String clubPhotoUrl) {
         playerRepository.findById(playerId).ifPresent(player -> {
@@ -279,17 +286,26 @@ public class PlayerService {
         if (worldCup) {
             // world cup page: sort by tournament rating; teamId optionally filters by national team
             Pageable wcPageData = PageRequest.of(pageNum, 50, Sort.by("wcs.rating").descending().and(Sort.by("id").ascending()));
-            return playerRepository.getWorldCupHomePagePlayers(teamId, wcPageData)
-                    .map(this::convertPlayerEntityToPlayerDto);
+            return withTeamClubs(playerRepository.getWorldCupHomePagePlayers(teamId, wcPageData));
         }
         // a player with no rating yet (zeroed by the season seed, not reached yet) goes LAST: postgres
         // puts NULLs first in a descending sort, so they topped the table. Sort's nullsLast() is not
         // rendered for an @Query in this spring data version, hence the expression
         Pageable pageData = PageRequest.of(pageNum, 50,
                 JpaSort.unsafe(Sort.Direction.DESC, "coalesce(ls.rating, -1)").and(Sort.by("id").ascending()));
-        Page<Player> homePagePlayers = playerRepository.getHomePagePlayers(pageData);
-        Page<PlayerDetailsResDto> map = homePagePlayers.map(this::convertPlayerEntityToPlayerDto);
-        return map;
+        return withTeamClubs(playerRepository.getHomePagePlayers(pageData));
+    }
+
+    // a page of players converted, their teams read in one query rather than one per row
+    private Page<PlayerDetailsResDto> withTeamClubs(Page<Player> players) {
+        Set<Long> teamIds = players.stream().filter(Player::showsTeamClub).map(Player::getTeamId)
+                .collect(Collectors.toSet());
+        Map<Long, Team> teams = teamIds.isEmpty() ? Map.of() : teamRepository.findAllById(teamIds).stream()
+                .collect(Collectors.toMap(Team::getId, Function.identity()));
+        // only players shown at their team look it up: the others may have no team id at all, and an
+        // immutable map rejects a null key
+        return players.map(player -> convertPlayerEntityToPlayerDto(player,
+                player.showsTeamClub() ? teams.get(player.getTeamId()) : null));
     }
 
     public void updatePlayerUpdatedByStatusToSofascore(Long playerId){
@@ -313,6 +329,13 @@ public class PlayerService {
 
     public PlayerDetailsResDto convertPlayerEntityToPlayerDto(Player playerEntity){
         if (playerEntity == null) return null;
+        Team team = playerEntity.showsTeamClub() ? teamRepository.findById(playerEntity.getTeamId()).orElse(null) : null;
+        return convertPlayerEntityToPlayerDto(playerEntity, team);
+    }
+
+    // team: his team row when he shows his team's club (Player.showsTeamClub), else null. a team
+    // without a name or badge yet falls back to the ones stored on him
+    private PlayerDetailsResDto convertPlayerEntityToPlayerDto(Player playerEntity, Team team){
         PlayerDetailsResDto playerDto = new PlayerDetailsResDto();
         playerDto.setId(playerEntity.getId());
         playerDto.setExternalServicePlayerId(playerEntity.getSofascoreId());
@@ -322,12 +345,16 @@ public class PlayerService {
         playerDto.setPosition(playerEntity.getPosition());
         playerDto.setRapidApiClub(playerEntity.getRapidApiClub());
         playerDto.setExternalServicePlayerClub(playerEntity.getSofascoreClub());
+        if (team != null && team.getName() != null && !team.getName().isBlank()) {
+            playerDto.setExternalServicePlayerClub(team.getName());
+        }
         playerDto.setCurrentlyInjured(playerEntity.getCurrentlyInjured());
         playerDto.setLeagueStats(playerEntity.getLeagueStats());
         // part of the price (see PlayerDetailsResDto.getAvgRating), so it must be set before priceDto
         playerDto.setChampionsLeagueStats(playerEntity.getChampionsLeagueStats());
         playerDto.setPhotoUrl(playerEntity.getPhotoUrl());
-        playerDto.setClubPhotoUrl(playerEntity.getClubPhotoUrl());
+        playerDto.setClubPhotoUrl(team != null && team.getBadgeUrl() != null
+                ? team.getBadgeUrl() : playerEntity.getClubPhotoUrl());
         playerDto.setUpdatedBy(playerEntity.getUpdatedBy());
         playerDto.setMissedMatches(playerEntity.getMissedMatches());
         playerDto.setExternallyRefreshedAt(playerEntity.getExternallyRefreshedAt());

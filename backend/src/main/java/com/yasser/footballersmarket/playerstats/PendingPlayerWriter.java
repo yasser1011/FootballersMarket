@@ -45,6 +45,7 @@ public class PendingPlayerWriter {
     @Transactional(propagation = Propagation.MANDATORY)
     public void insert(Player player) {
         entityManager.persist(player);
+        fillTeamBadge(player);
     }
 
     // he was bought from search before we knew him, so he exists under a random placeholder id the
@@ -55,12 +56,22 @@ public class PendingPlayerWriter {
     @Transactional(propagation = Propagation.MANDATORY)
     public void insertReplacingPlaceholder(Player player, Long placeholderId) {
         entityManager.persist(player);
+        fillTeamBadge(player);
         entityManager.flush();   // the rows below point at him by foreign key
 
         moveReferences(placeholderId, player.getId());
         entityManager.createNativeQuery("delete from player_league_stats where player_id = :old")
                 .setParameter("old", placeholderId).executeUpdate();
         deletePlayerRow(placeholderId);
+    }
+
+    // a club with no 365 badge yet takes his: identified on 365 at that very club, so it is that
+    // club's. never overwrites one already there
+    private void fillTeamBadge(Player player) {
+        if (player.getTeamId() == null || player.getClubPhotoUrl() == null) return;
+        entityManager.createNativeQuery("update team set badge_url = :badge where id = :teamId and badge_url is null")
+                .setParameter("badge", player.getClubPhotoUrl()).setParameter("teamId", player.getTeamId())
+                .executeUpdate();
     }
 
     // nothing to create: he exists already

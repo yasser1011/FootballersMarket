@@ -61,6 +61,28 @@ class FixtureSavingServiceTest {
         assertThat(captureSavedFixtures()).extracting(Fixture::getId).containsExactly(2L);
     }
 
+    @Test
+    void shouldRenameAKnownTeamInPlaceAndKeepItsBadge() {
+        // saving a new Team over the row would set the badge (not in the fixtures response) to null
+        Team known = new Team(42L, "old name", "old logo");
+        known.setBadgeUrl("https://365/arsenal.png");
+        when(teamRepository.findAllById(any())).thenReturn(List.of(known));
+        when(fixtureRepository.findAllById(any())).thenReturn(List.of());
+        FixtureResponseDto fetched = new FixtureResponseDto(new Response[]{fixture(1L, 42L, 50L)});
+
+        savingService.saveNewFixtures(List.of(fetched), Map.of(), Set.of());
+
+        ArgumentCaptor<List<Team>> captor = ArgumentCaptor.forClass(List.class);
+        verify(teamRepository).saveAll(captor.capture());
+        Team savedKnown = captor.getValue().stream().filter(t -> t.getId().equals(42L)).findFirst().orElseThrow();
+        assertThat(savedKnown).isSameAs(known);
+        assertThat(savedKnown.getName()).isEqualTo("home42");
+        assertThat(savedKnown.getBadgeUrl()).isEqualTo("https://365/arsenal.png");
+        Team savedNew = captor.getValue().stream().filter(t -> t.getId().equals(50L)).findFirst().orElseThrow();
+        assertThat(savedNew.getName()).isEqualTo("away50");
+        assertThat(savedNew.getBadgeUrl()).isNull();
+    }
+
     private List<Fixture> captureSavedFixtures() {
         ArgumentCaptor<List<Fixture>> captor = ArgumentCaptor.forClass(List.class);
         verify(fixtureRepository).saveAll(captor.capture());

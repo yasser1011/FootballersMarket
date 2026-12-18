@@ -417,6 +417,13 @@ public class Player {
         return refreshesExternally(updatedBy, missedMatches);
     }
 
+    // THE club display rule: a player the fixtures maintain shows his team (its name and 365 badge,
+    // read from the team row, never copied onto him); everyone the external service maintains shows
+    // the club and badge its last refresh wrote onto him
+    public boolean showsTeamClub() {
+        return teamId != null && !refreshesExternally();
+    }
+
     // an externally refreshed player whose stored data is older than EXTERNAL_REFRESH_MAX_AGE (or
     // was never refreshed): what a buy or sell refreshes before pricing him. fixture-maintained
     // players are never stale -- their data is the fixtures'

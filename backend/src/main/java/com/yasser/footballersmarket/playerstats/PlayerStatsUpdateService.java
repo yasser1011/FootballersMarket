@@ -125,9 +125,9 @@ public class PlayerStatsUpdateService implements FixtureFinishedHandler {
             // never update him from a fixture. linking him to his real id is the pending-player job's
             if (SOFASCORE_BUY.equals(player.getUpdatedBy())) continue;
 
-            // in a squad of a club we cover again, so fixtures maintain him from here on and the
-            // external refresh stops writing over him
-            if (SOFASCORE.equals(player.getUpdatedBy())) {
+            // in a squad of a club we cover (again), so fixtures maintain him from here on and the
+            // external refresh stops writing over him. an old player with no marker at all is ours too
+            if (player.getUpdatedBy() == null || SOFASCORE.equals(player.getUpdatedBy())) {
                 player.setUpdatedBy(FIXTURE_MAINTAINED);
                 changedPlayers.add(player);
             }

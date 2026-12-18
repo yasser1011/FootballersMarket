@@ -61,11 +61,11 @@ class PlayerServiceTest extends BaseIntegrationTest {
     @Test
     void shouldListUnratedPlayersLastInTheMarketTable() {
         LocalDate dob = LocalDate.of(1998, 1, 8);
-        Player unrated = new Player(1L, 10, "unrated", dob, "club1", "club1", null);
+        Player unrated = new Player(1L, 10, "unrated", dob, "club1", "club1", "fixture");
         unrated.setLeagueStats(new PlayerLeagueStats(0, 0, (Double) null));
-        Player best = new Player(2L, 11, "best", dob, "club1", "club1", null);
+        Player best = new Player(2L, 11, "best", dob, "club1", "club1", "fixture");
         best.setLeagueStats(new PlayerLeagueStats(1, 0, 7.2));
-        Player second = new Player(3L, 12, "second", dob, "club1", "club1", null);
+        Player second = new Player(3L, 12, "second", dob, "club1", "club1", "fixture");
         second.setLeagueStats(new PlayerLeagueStats(0, 1, 6.4));
         playerService.savePlayersList(java.util.List.of(unrated, best, second));
 

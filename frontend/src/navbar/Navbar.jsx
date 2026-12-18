@@ -9,6 +9,7 @@ import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import HomeIcon from "@mui/icons-material/Home";
 import NavUserData from "./NavUserData";
 import WorldCupToggle from "../worldcup/WorldCupToggle";
+import { WORLD_CUP_ENABLED } from "../config/features";
 
 export default function Navbar() {
   const location = useLocation();
@@ -30,10 +31,12 @@ export default function Navbar() {
             <Link className="app-name" to={homePath}>
               <Typography variant="h6">Footballers Stock Market</Typography>
             </Link>
-            <WorldCupToggle
-              checked={worldCupMode}
-              onToggle={() => navigate(worldCupMode ? "/" : "/worldcup")}
-            />
+            {WORLD_CUP_ENABLED && (
+              <WorldCupToggle
+                checked={worldCupMode}
+                onToggle={() => navigate(worldCupMode ? "/" : "/worldcup")}
+              />
+            )}
           </div>
 
           <div className="nav-center">
