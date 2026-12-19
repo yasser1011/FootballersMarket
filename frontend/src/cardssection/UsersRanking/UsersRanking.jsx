@@ -81,6 +81,7 @@ const UsersRanking = ({ worldCup = false }) => {
     users && (
       <Box sx={{ minWidth: 275 }}>
         <Card
+          className="top-users-card"
           style={{ borderRadius: "10px", width: "25rem", height: "18rem" }}
           variant="outlined"
         >
