@@ -1,4 +1,5 @@
-/* rankings page: rankings list + opposite prediction-history panel, each scrollable */
+/* rankings page: the rankings list, pinned while you scroll, and the selected user beside it -- his
+   summary, then his squad and his predictions (which grow down the page as they load) */
 .rankings-page {
   display: flex;
   gap: 20px;
@@ -8,18 +9,110 @@
 .rankings-list {
   flex: 1 1 0;
   min-width: 0;
-  max-height: 80vh;
+  position: sticky;
+  top: 20px;
+  max-height: calc(100vh - 104px);
   overflow-y: auto;
   border-radius: 10px;
 }
-.rankings-history {
+.rankings-side {
   flex: 1 1 0;
   min-width: 0;
-  max-height: 80vh;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* the squad and predictions cards share the app's card frame: white body, light border, navy
+   title strip */
+.user-card {
   background: #fff;
   border: 1px solid #e3e7ec;
   border-radius: 10px;
+  overflow: hidden;
+  text-align: left;
+}
+.user-card-title {
+  margin: 0;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--app-primary);
+  color: #fff;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+
+/* ---- summary: name, rank and score, and what the score is made of. a white card in the card
+   titles' font, so it stands apart from the navy strips of the squad and predictions below ---- */
+.user-header {
+  --header-font: "Sofascore Sans", -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --header-muted: #6b7686;
+  --header-strong: var(--app-primary);
+  border-radius: 10px;
+  padding: 14px 18px 12px;
+  text-align: left;
+  font-family: var(--header-font);
+  background: #fff;
+  border: 1px solid #e3e7ec;
+  color: var(--app-primary);
+}
+.user-header-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+.user-header-name {
+  margin: 0;
+  font: 700 18px / 26px var(--header-font);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.user-header-score {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.user-header-rank {
+  font: 600 14px / 20px var(--header-font);
+  color: var(--header-muted);
+}
+.user-header-total {
+  font: 700 20px / 26px var(--header-font);
+}
+.user-header-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font: 400 13.5px / 20px var(--header-font);
+  color: var(--header-muted);
+  font-variant-numeric: tabular-nums;
+}
+.user-header-bottom strong {
+  font-weight: 700;
+  color: var(--header-strong);
+}
+.user-header-profit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.user-header-profit-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-weight: 700;
 }
 
 .pred-history-empty,
@@ -27,58 +120,106 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 10rem;
+  min-height: 8rem;
   color: #6b7686;
   text-align: center;
   padding: 20px;
 }
-/* title + club / world cup tabs, pinned while the list scrolls */
-.pred-history-header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
+
+/* ---- squad: player, price now, profit or loss ---- */
+.squad-list {
+  padding: 4px 12px 10px;
+}
+.squad-row {
+  text-align: left;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px 84px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+}
+.squad-head {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #8a93a0;
+  border-bottom: 1px solid #e3e7ec;
+}
+.squad-player {
+  width: 100%;
+  border: none;
+  border-bottom: 1px solid #eef1f5;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.squad-player:last-child {
+  border-bottom: none;
+}
+.squad-player:hover {
+  background: #f5f7fa;
+}
+.squad-player:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+}
+.squad-who {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--app-primary);
-  color: #fff;
-  padding: 8px 10px 8px 14px;
-}
-.pred-history-title {
-  font-weight: 600;
+  gap: 10px;
   min-width: 0;
+}
+.squad-photo {
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: #eef1f5;
+}
+.squad-names {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.squad-name {
+  font-size: 0.88rem;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pred-history-tabs {
+.squad-club {
   display: flex;
-  flex-shrink: 0;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.15);
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: #6b7686;
+  overflow: hidden;
+  white-space: nowrap;
 }
-.pred-history-tab {
-  border: none;
-  border-radius: 6px;
-  padding: 4px 10px;
-  font: inherit;
-  font-size: 0.8rem;
-  cursor: pointer;
-  color: #fff;
-  background: transparent;
+.squad-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
-.pred-history-tab-active {
-  background: #fff;
-  color: var(--app-primary);
+.squad-price {
   font-weight: 600;
 }
-.pred-history-tab:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 1px;
+.squad-profit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 0.85rem;
 }
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---- predictions ---- */
 .pred-history-list {
   padding: 8px 12px 12px;
 }
@@ -86,7 +227,7 @@
   border-bottom: 1px solid #eef1f5;
   padding: 10px 4px;
 }
-.pred-history-row:last-child {
+.pred-history-row:last-of-type {
   border-bottom: none;
 }
 .pred-history-round {
@@ -95,6 +236,7 @@
   text-transform: uppercase;
   letter-spacing: 0.3px;
   margin-bottom: 4px;
+  text-align: center;
 }
 .pred-history-match {
   display: flex;
@@ -132,11 +274,6 @@
   font-size: 0.8rem;
   color: #444;
 }
-.pred-history-badges {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
 /* points broken into result / exact / bonus / total */
 .pred-history-points {
   display: flex;
@@ -169,21 +306,6 @@
   font-weight: 700;
   color: #8a93a0;
 }
-.pred-badge {
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 999px;
-  white-space: nowrap;
-}
-.pred-badge-exact {
-  background: #e6f4ea;
-  color: #1a7f37;
-}
-.pred-badge-bonus {
-  background: #fff3cd;
-  color: #8a6d1b;
-}
 .pred-points-up {
   color: #1a7f37;
   font-weight: 700;
@@ -193,13 +315,36 @@
   font-weight: 700;
 }
 
+/* the next page loads when this comes into view */
+.pred-history-sentinel {
+  height: 1px;
+}
+.pred-history-more {
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+.pred-history-retry {
+  border: 1px solid #d3d9e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #444;
+  font: inherit;
+  font-size: 0.8rem;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
 @media (max-width: 820px) {
   .rankings-page {
     flex-direction: column;
   }
   .rankings-list,
-  .rankings-history {
+  .rankings-side {
     width: 100%;
+  }
+  .rankings-list {
+    position: static;
     max-height: none;
   }
 }

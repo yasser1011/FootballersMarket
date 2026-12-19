@@ -44,7 +44,9 @@ public class SecurityConfig {
                 //.requestMatchers()
                 .antMatchers("/api/auth/**", "/api/featured-players/**", "/api/ss/**","/api/players/**", "/api/users/top-users", "/api/users/rankings", "/api/wc/predictions/fixture/**", "/api/wc/predictions/user/**", "/api/wc/fixtures/**", "/api/wc/teams/**",
                         // club predictions: the fixture card and anyone's settled history are public
-                        "/api/fixtures/**", "/api/predictions/user/**")
+                        "/api/fixtures/**", "/api/predictions/user/**",
+                        // a user as the rankings show him: his settled picks and his squad
+                        "/api/users/*/prediction-history", "/api/users/*/squad")
                 // doesn't ignore filters it passes the filter then allows the request
                 .permitAll()
                 .anyRequest()

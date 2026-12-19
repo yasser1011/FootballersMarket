@@ -8,26 +8,29 @@ import {
   TableHead,
   TableRow,
 } from "@mui/material";
-import { useLocation, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { StyledTableCell } from "../home/Home";
 import UserRankingTableBody from "./UserRankingTableBody";
-import UserPredictionHistory from "./UserPredictionHistory";
+import UserProfile from "./UserProfile";
 
 const AllUserRankings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  // which predictions the history shows: club ones first, world cup ones first under /worldcup
-  const { pathname } = useLocation();
-  const [historyKind, setHistoryKind] = useState(
-    pathname.startsWith("/worldcup") ? "worldcup" : "club",
-  );
   // selection can arrive via ?userId= (e.g. clicking a user in the Top Users home card)
+  // score and rank fill in once the rankings have loaded
   const [selected, setSelected] = useState({
     userId: searchParams.get("userId") || "",
     username: "",
+    points: null,
+    rank: null,
   });
 
   const onSelectUser = (user) => {
-    setSelected({ userId: String(user.userId), username: user.username });
+    setSelected({
+      userId: String(user.userId),
+      username: user.username,
+      points: user.points,
+      rank: user.rank,
+    });
     setSearchParams({ userId: String(user.userId) }); // shareable + survives refresh
   };
 
@@ -56,13 +59,9 @@ const AllUserRankings = () => {
         </TableContainer>
       </div>
 
-      <div className="rankings-history">
-        <UserPredictionHistory
-          userId={selected.userId}
-          username={selected.username}
-          worldCup={historyKind === "worldcup"}
-          onKindChange={setHistoryKind}
-        />
+      {/* the selected user: who he is, his squad, then his predictions down the page */}
+      <div className="rankings-side">
+        <UserProfile user={selected} />
       </div>
     </div>
   );

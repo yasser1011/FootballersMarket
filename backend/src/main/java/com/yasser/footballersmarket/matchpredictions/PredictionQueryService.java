@@ -67,14 +67,21 @@ public class PredictionQueryService {
 
     // settled picks only: an open pick stays private until its match is over. newest first
     public List<PredictionHistoryItem> userHistory(Long userId) {
-        List<MatchPrediction> settled = predictionRepository.findByUserIdAndSettledTrue(userId);
+        return historyItems(predictionRepository.findByUserIdAndSettledTrue(userId)).stream()
+                .sorted(Comparator.comparing(PredictionHistoryItem::date, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+    }
+
+    // these picks next to their matches' results, in the order given (a page of a user's history
+    // keeps its own order); a pick whose fixture row is gone is left out
+    public List<PredictionHistoryItem> historyItems(List<MatchPrediction> predictions) {
         Map<Long, Fixture> fixtures = fixtureRepository.findAllById(
-                        settled.stream().map(MatchPrediction::getFixtureId).toList())
+                        predictions.stream().map(MatchPrediction::getFixtureId).toList())
                 .stream()
                 .collect(Collectors.toMap(Fixture::getId, Function.identity()));
         Map<Long, Team> teams = teamsOf(fixtures.values());
 
-        return settled.stream()
+        return predictions.stream()
                 .filter(prediction -> fixtures.containsKey(prediction.getFixtureId()))
                 .map(prediction -> {
                     Fixture fixture = fixtures.get(prediction.getFixtureId());
@@ -86,7 +93,6 @@ public class PredictionQueryService {
                             prediction.getWinnerTeamId(), prediction.getHomeScore(), prediction.getAwayScore(),
                             prediction.getAwardedPoints());
                 })
-                .sorted(Comparator.comparing(PredictionHistoryItem::date, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
     }
 

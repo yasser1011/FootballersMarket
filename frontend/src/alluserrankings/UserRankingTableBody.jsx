@@ -32,10 +32,10 @@ const UserRankingTableBody = ({ selectedUserId, onSelectUser }) => {
         // arrived with a preselected user (e.g. from the home Top Users card): resolve its
         // username so the history panel can title it + highlight the row
         if (selectedUserId && onSelectUser) {
-          const preselected = ranked.find(
+          const rank = ranked.findIndex(
             (u) => String(u.userId) === String(selectedUserId),
           );
-          if (preselected) onSelectUser(preselected);
+          if (rank >= 0) onSelectUser({ ...ranked[rank], rank: rank + 1 });
         }
       }
     } catch (error) {
@@ -84,7 +84,7 @@ const UserRankingTableBody = ({ selectedUserId, onSelectUser }) => {
               key={user.userId}
               hover
               selected={isSelected}
-              onClick={() => onSelectUser && onSelectUser(user)}
+              onClick={() => onSelectUser && onSelectUser({ ...user, rank: idx + 1 })}
               style={{ cursor: "pointer" }}
             >
               <TableCell>{idx + 1}</TableCell>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { CircularProgress } from "@mui/material";
 import { apiBaseUrl } from "../config/Config";
@@ -6,6 +6,7 @@ import { pointsBreakdown, signed } from "../worldcup/predictionPoints";
 import { leagueName } from "../cardssection/ClubFixtures/leagues";
 import "./PredictionHistory.css";
 
+const PAGE_SIZE = 10;
 const FETCH = { IDLE: "idle", LOADING: "loading", SUCCESS: "success", ERROR: "error" };
 
 // which side the user picked, by team name (or Draw)
@@ -16,85 +17,101 @@ const pickLabel = (item) => {
     : item.away?.name;
 };
 
-// a club history item in the world cup item's shape, which the rows below render: the score fields
-// are named differently, and the round gets its league in front (a club user predicts several)
-const fromClubItem = (item) => ({
-  ...item,
-  round: [leagueName(item.leagueId), item.round].filter(Boolean).join(" · "),
-  predictedHomeGoals: item.predictedHomeScore,
-  predictedAwayGoals: item.predictedAwayScore,
-});
+// one history entry in the shape the rows render (the world cup item's): a club item's score fields
+// are named differently, and every round says its competition, since both kinds share one list
+const toRow = (entry) => {
+  if (entry.kind === "club") {
+    const item = entry.club;
+    return {
+      ...item,
+      key: `club-${item.fixtureId}`,
+      round: [leagueName(item.leagueId), item.round].filter(Boolean).join(" · "),
+      predictedHomeGoals: item.predictedHomeScore,
+      predictedAwayGoals: item.predictedAwayScore,
+    };
+  }
+  const item = entry.worldCup;
+  return {
+    ...item,
+    key: `worldCup-${item.fixtureId}`,
+    round: ["World Cup", item.round].filter(Boolean).join(" · "),
+  };
+};
 
-const KINDS = [
-  { key: "club", label: "Club" },
-  { key: "worldcup", label: "World Cup" },
-];
-
-// a user's finished-game prediction history (settled only) in a scrollable panel, club or world
-// cup picks by the header's tabs (onKindChange; without it, no tabs)
-const UserPredictionHistory = ({ userId, username, worldCup = false, onKindChange }) => {
+// a user's settled predictions, club and world cup together, newest match first, in their own
+// card. the card grows with the page: the first 10, then the next 10 each time its end comes into
+// view
+const UserPredictionHistory = ({ userId }) => {
   const [status, setStatus] = useState(FETCH.IDLE);
-  const [items, setItems] = useState([]);
+  const [rows, setRows] = useState([]);
+  const [nextPage, setNextPage] = useState(0);
+  const [hasNext, setHasNext] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
 
+  const sentinelRef = useRef(null);
+  // the user a response belongs to: an answer for someone selected earlier is dropped
+  const requestedFor = useRef(null);
+
+  const fetchPage = useCallback(
+    (page) =>
+      axios.get(`${apiBaseUrl}/users/${userId}/prediction-history`, {
+        params: { page, size: PAGE_SIZE },
+      }),
+    [userId],
+  );
+
+  // a new user: start again from his first page
   useEffect(() => {
+    requestedFor.current = userId;
+    setRows([]);
+    setNextPage(0);
+    setHasNext(false);
+    setMoreFailed(false);
+    setLoadingMore(false);
     if (!userId) {
-      setItems([]);
       setStatus(FETCH.IDLE);
       return;
     }
-    let active = true;
     setStatus(FETCH.LOADING);
-    const url = worldCup
-      ? `${apiBaseUrl}/wc/predictions/user/${userId}`
-      : `${apiBaseUrl}/predictions/user/${userId}`;
-    axios
-      .get(url)
+    fetchPage(0)
       .then((res) => {
-        if (active) {
-          const data = res.data || [];
-          setItems(worldCup ? data : data.map(fromClubItem));
-          setStatus(FETCH.SUCCESS);
-        }
+        if (requestedFor.current !== userId) return;
+        setRows((res.data.items || []).map(toRow));
+        setHasNext(Boolean(res.data.hasNext));
+        setNextPage(1);
+        setStatus(FETCH.SUCCESS);
       })
-      .catch(() => active && setStatus(FETCH.ERROR));
-    return () => {
-      active = false;
-    };
-  }, [userId, worldCup]);
+      .catch(() => requestedFor.current === userId && setStatus(FETCH.ERROR));
+  }, [userId, fetchPage]);
 
-  if (!userId) {
-    return (
-      <div className="pred-history-empty">
-        Select a user to see their prediction history
-      </div>
+  const loadMore = useCallback(() => {
+    if (loadingMore || !hasNext || status !== FETCH.SUCCESS) return;
+    const forUser = userId;
+    setLoadingMore(true);
+    setMoreFailed(false);
+    fetchPage(nextPage)
+      .then((res) => {
+        if (requestedFor.current !== forUser) return;
+        setRows((current) => current.concat((res.data.items || []).map(toRow)));
+        setHasNext(Boolean(res.data.hasNext));
+        setNextPage((page) => page + 1);
+      })
+      .catch(() => requestedFor.current === forUser && setMoreFailed(true))
+      .finally(() => requestedFor.current === forUser && setLoadingMore(false));
+  }, [loadingMore, hasNext, status, userId, nextPage, fetchPage]);
+
+  // the end of the list near the bottom of the window: the next page
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel || !hasNext || moreFailed) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => entries[0].isIntersecting && loadMore(),
+      { rootMargin: "200px" },
     );
-  }
-  const header = (
-    <div className="pred-history-header">
-      <div className="pred-history-title">
-        {username ? `${username}'s predictions` : "Predictions"}
-      </div>
-      {onKindChange && (
-        <div className="pred-history-tabs" role="tablist">
-          {KINDS.map((kind) => {
-            const active = (kind.key === "worldcup") === worldCup;
-            return (
-              <button
-                key={kind.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                className={`pred-history-tab${active ? " pred-history-tab-active" : ""}`}
-                onClick={() => onKindChange(kind.key)}
-              >
-                {kind.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNext, moreFailed, loadMore, rows.length]);
 
   let body;
   if (status === FETCH.LOADING || status === FETCH.IDLE) {
@@ -104,106 +121,109 @@ const UserPredictionHistory = ({ userId, username, worldCup = false, onKindChang
       </div>
     );
   } else if (status === FETCH.ERROR) {
-    body = <div className="pred-history-empty">Couldn't load predictions</div>;
-  } else if (items.length === 0) {
     body = (
       <div className="pred-history-empty">
-        {worldCup
-          ? "No finished World Cup predictions"
-          : "No finished club predictions yet"}
+        Couldn't load predictions. Select the user again to retry
       </div>
     );
-  }
-  if (body) {
-    return (
-      <div className="pred-history">
-        {header}
-        {body}
+  } else if (rows.length === 0) {
+    body = <div className="pred-history-empty">No finished-game predictions yet</div>;
+  } else {
+    body = (
+      <div className="pred-history-list">
+        {rows.map((item) => (
+          <HistoryRow key={item.key} item={item} />
+        ))}
+        {hasNext && <div ref={sentinelRef} className="pred-history-sentinel" />}
+        {loadingMore && (
+          <div className="pred-history-more">
+            <CircularProgress size={22} />
+          </div>
+        )}
+        {moreFailed && (
+          <div className="pred-history-more">
+            <button type="button" className="pred-history-retry" onClick={loadMore}>
+              Couldn't load more. Try again
+            </button>
+          </div>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="pred-history">
-      {header}
-      <div className="pred-history-list">
-        {items.map((item) => {
-          const bd = pointsBreakdown(item);
-          const up = bd != null && bd.total >= 0;
-          return (
-            <div key={item.fixtureId} className="pred-history-row">
-              <div className="pred-history-round">{item.round}</div>
+    <section className="user-card" aria-labelledby="user-predictions-title">
+      <h3 className="user-card-title" id="user-predictions-title">Predictions</h3>
+      {body}
+    </section>
+  );
+};
 
-              {/* actual fixture result */}
-              <div className="pred-history-match">
-                <span className="pred-history-team">
-                  <img src={item.home?.logoUrl} width={20} height={20} alt="" />
-                  {item.home?.name}
-                </span>
-                <span className="pred-history-score">
-                  {item.homeGoals} - {item.awayGoals}
-                </span>
-                <span className="pred-history-team pred-history-team-right">
-                  {item.away?.name}
-                  <img src={item.away?.logoUrl} width={20} height={20} alt="" />
-                </span>
-              </div>
+const HistoryRow = ({ item }) => {
+  const bd = pointsBreakdown(item);
+  const up = bd != null && bd.total >= 0;
+  return (
+    <div className="pred-history-row">
+      <div className="pred-history-round">{item.round}</div>
 
-              {/* the user's prediction + points + badges */}
-              <div className="pred-history-bottom">
-                <span className="pred-history-pick">
-                  Pick: <b>{pickLabel(item)}</b>
-                  {item.predictedHomeGoals != null &&
-                    ` (${item.predictedHomeGoals}-${item.predictedAwayGoals})`}
+      {/* actual fixture result */}
+      <div className="pred-history-match">
+        <span className="pred-history-team">
+          <img src={item.home?.logoUrl} width={20} height={20} alt="" />
+          {item.home?.name}
+        </span>
+        <span className="pred-history-score">
+          {item.homeGoals} - {item.awayGoals}
+        </span>
+        <span className="pred-history-team pred-history-team-right">
+          {item.away?.name}
+          <img src={item.away?.logoUrl} width={20} height={20} alt="" />
+        </span>
+      </div>
+
+      {/* the user's prediction + points */}
+      <div className="pred-history-bottom">
+        <span className="pred-history-pick">
+          Pick: <b>{pickLabel(item)}</b>
+          {item.predictedHomeGoals != null &&
+            ` (${item.predictedHomeGoals}-${item.predictedAwayGoals})`}
+        </span>
+        <span className="pred-history-points">
+          {bd == null ? (
+            <span className="pred-points-pending">—</span>
+          ) : bd.hasParts ? (
+            <>
+              <span className="pred-part">
+                <span className="pred-part-label">Result</span>
+                <span className={bd.result >= 0 ? "pred-points-up" : "pred-points-down"}>
+                  {signed(bd.result)}
                 </span>
-                <span className="pred-history-points">
-                  {bd == null ? (
-                    <span className="pred-points-pending">—</span>
-                  ) : bd.hasParts ? (
-                    <>
-                      <span className="pred-part">
-                        <span className="pred-part-label">Result</span>
-                        <span
-                          className={
-                            bd.result >= 0 ? "pred-points-up" : "pred-points-down"
-                          }
-                        >
-                          {signed(bd.result)}
-                        </span>
-                      </span>
-                      {bd.exact > 0 && (
-                        <span className="pred-part">
-                          <span className="pred-part-label">Exact</span>
-                          <span className="pred-points-up">
-                            {signed(bd.exact)}
-                          </span>
-                        </span>
-                      )}
-                      {bd.bonus > 0 && (
-                        <span className="pred-part">
-                          <span className="pred-part-label">Bonus</span>
-                          <span className="pred-points-up">
-                            {signed(bd.bonus)}
-                          </span>
-                        </span>
-                      )}
-                      <span className="pred-part pred-part-total">
-                        <span className="pred-part-label">Total</span>
-                        <span className={up ? "pred-points-up" : "pred-points-down"}>
-                          {signed(bd.total)}
-                        </span>
-                      </span>
-                    </>
-                  ) : (
-                    <span className={up ? "pred-points-up" : "pred-points-down"}>
-                      {signed(bd.total)}
-                    </span>
-                  )}
+              </span>
+              {bd.exact > 0 && (
+                <span className="pred-part">
+                  <span className="pred-part-label">Exact</span>
+                  <span className="pred-points-up">{signed(bd.exact)}</span>
                 </span>
-              </div>
-            </div>
-          );
-        })}
+              )}
+              {bd.bonus > 0 && (
+                <span className="pred-part">
+                  <span className="pred-part-label">Bonus</span>
+                  <span className="pred-points-up">{signed(bd.bonus)}</span>
+                </span>
+              )}
+              <span className="pred-part pred-part-total">
+                <span className="pred-part-label">Total</span>
+                <span className={up ? "pred-points-up" : "pred-points-down"}>
+                  {signed(bd.total)}
+                </span>
+              </span>
+            </>
+          ) : (
+            <span className={up ? "pred-points-up" : "pred-points-down"}>
+              {signed(bd.total)}
+            </span>
+          )}
+        </span>
       </div>
     </div>
   );

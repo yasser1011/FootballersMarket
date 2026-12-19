@@ -26,7 +26,7 @@
 .top-users-table-header-th{
     font-weight: initial;
     text-align: initial;
-    padding: 6px 16px;
+    padding: 4px 16px;
     border: none;
     border-bottom: 2px solid var(--app-primary);
 }
@@ -90,7 +90,7 @@
     align-items: center;
     -webkit-box-pack: end;
     justify-content: flex-end;
-    height: 34px;
+    height: 31px;
     padding-left: 16px;
     padding-right: 16px;
 }
@@ -99,4 +99,12 @@
     text-align: right;
     font: 700 15px / 16px "Sofascore Sans", -apple-system, system-ui, BlinkMacSystemFont, Dubai, "Segoe UI", Tahoma, "Noto Sans Arabic UI", "Dejavu Sans", Arial, sans-serif;
     font-variant-numeric: tabular-nums;
+}
+/* five users, the header and Show More must all fit the card's fixed height: a little less space
+   under the title and around the button than the other cards use */
+.cards-container .top-users-card .title-style{
+    margin-bottom: 6px !important;
+}
+.cards-container .top-users-card .MuiCardActions-root{
+    padding: 6px 16px 12px;
 }

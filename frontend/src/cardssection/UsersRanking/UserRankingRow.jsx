@@ -5,7 +5,7 @@ const UserRankingRow = ({ user, id, onClick }) => {
   return (
     <tr className="top-users-data-row" onClick={onClick} style={{ cursor: "pointer" }}>
       <td style={{ padding: "0", borderBottom: "1px solid #e3e7ec" }}>
-        <div style={{ display: "flex", height: "34px" }}>
+        <div style={{ display: "flex", height: "31px" }}>
           <div className="top-users-row">
             <div>
               <span className="top-user-rank-number">{id}- </span>

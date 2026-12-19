@@ -105,7 +105,16 @@ public class WorldCupPredictionService {
     // and teams, newest first. public — finished predictions are already public.
     @Transactional(readOnly = true)
     public List<UserPredictionHistoryItem> getUserPredictionHistory(Long userId) {
-        List<WorldCupPrediction> predictions = predictionRepository.findByUserIdAndSettledTrue(userId);
+        return historyItems(predictionRepository.findByUserIdAndSettledTrue(userId)).stream()
+                .sorted(Comparator.comparing(UserPredictionHistoryItem::date,
+                        Comparator.nullsLast(Comparator.naturalOrder())).reversed())
+                .collect(Collectors.toList());
+    }
+
+    // these picks next to their matches' results, in the order given (a page of a user's history
+    // keeps its own order); a pick whose fixture row is gone is left out
+    @Transactional(readOnly = true)
+    public List<UserPredictionHistoryItem> historyItems(List<WorldCupPrediction> predictions) {
         if (predictions.isEmpty()) return Collections.emptyList();
 
         Set<Long> fixtureIds = predictions.stream()
@@ -122,8 +131,6 @@ public class WorldCupPredictionService {
         return predictions.stream()
                 .map(p -> toHistoryItem(p, fixtures.get(p.getFixtureId()), teams))
                 .filter(Objects::nonNull)
-                .sorted(Comparator.comparing(UserPredictionHistoryItem::date,
-                        Comparator.nullsLast(Comparator.naturalOrder())).reversed())
                 .collect(Collectors.toList());
     }
 
