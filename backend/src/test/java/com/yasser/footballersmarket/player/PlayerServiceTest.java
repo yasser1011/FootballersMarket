@@ -67,6 +67,7 @@ class PlayerServiceTest extends BaseIntegrationTest {
         best.setLeagueStats(new PlayerLeagueStats(1, 0, 7.2));
         Player second = new Player(3L, 12, "second", dob, "club1", "club1", "fixture");
         second.setLeagueStats(new PlayerLeagueStats(0, 1, 6.4));
+        for (Player player : java.util.List.of(unrated, best, second)) player.setTeamId(42L);
         playerService.savePlayersList(java.util.List.of(unrated, best, second));
 
         java.util.List<Long> order = playerService.getHomePagePlayerData(0, false, null).getContent().stream()
@@ -74,6 +75,30 @@ class PlayerServiceTest extends BaseIntegrationTest {
                 .toList();
 
         org.assertj.core.api.Assertions.assertThat(order).containsExactly(2L, 3L, 1L);
+    }
+
+    // the market table lists the players our fixtures maintain at a club of ours, and nobody else
+    @Test
+    void shouldListOnlyFixturePlayersWithATeamInTheMarketTable() {
+        LocalDate dob = LocalDate.of(1998, 1, 8);
+        Player listed = new Player(1L, 10, "listed", dob, "club1", "club1", "fixture");
+        listed.setTeamId(42L);
+        Player noTeamYet = new Player(2L, 11, "no team yet", dob, "club1", "club1", "fixture");
+        Player flagged = new Player(3L, 12, "flagged", dob, "club1", "club1", "fixture");
+        flagged.setTeamId(42L);
+        flagged.setMissedMatches(Player.MISSED_MATCHES_TO_FLAG);
+        Player external = new Player(4L, 13, "external", dob, "club1", "club1", "sofascore");
+        external.setTeamId(42L);
+        Player unmaintained = new Player(5L, 14, "unmaintained", dob, "club1", "club1", null);
+        java.util.List<Player> players = java.util.List.of(listed, noTeamYet, flagged, external, unmaintained);
+        for (Player player : players) player.setLeagueStats(new PlayerLeagueStats(1, 0, 7.0));
+        playerService.savePlayersList(players);
+
+        java.util.List<Long> ids = playerService.getHomePagePlayerData(0, false, null).getContent().stream()
+                .map(PlayerDetailsResDto::getId)
+                .toList();
+
+        org.assertj.core.api.Assertions.assertThat(ids).containsExactly(1L);
     }
 
     @Test
