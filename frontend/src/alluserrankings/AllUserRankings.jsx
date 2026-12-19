@@ -15,8 +15,11 @@ import UserPredictionHistory from "./UserPredictionHistory";
 
 const AllUserRankings = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  // /worldcup/rankings shows world cup predictions, /rankings club ones
+  // which predictions the history shows: club ones first, world cup ones first under /worldcup
   const { pathname } = useLocation();
+  const [historyKind, setHistoryKind] = useState(
+    pathname.startsWith("/worldcup") ? "worldcup" : "club",
+  );
   // selection can arrive via ?userId= (e.g. clicking a user in the Top Users home card)
   const [selected, setSelected] = useState({
     userId: searchParams.get("userId") || "",
@@ -57,7 +60,8 @@ const AllUserRankings = () => {
         <UserPredictionHistory
           userId={selected.userId}
           username={selected.username}
-          worldCup={pathname.startsWith("/worldcup")}
+          worldCup={historyKind === "worldcup"}
+          onKindChange={setHistoryKind}
         />
       </div>
     </div>

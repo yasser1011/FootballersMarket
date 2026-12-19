@@ -80,6 +80,22 @@ class PlayerRecentMatchServiceTest {
     }
 
     @Test
+    void shouldUseTheTeamsOwnBadgeWhenItHasOne() {
+        givenRows(CHELSEA_ID, SPURS_ID, CHELSEA_ID, SPURS_ID, BARCELONA_ID);
+        Team chelsea = new Team(CHELSEA_ID, "Chelsea", "x");
+        chelsea.setBadgeUrl("https://365/chelsea-team.png");
+        givenTeams(chelsea, new Team(SPURS_ID, "Tottenham", "x"), new Team(BARCELONA_ID, "Barcelona", "x"));
+        when(playerRepository.findMostCommonClubPhotoUrlOfTeam(SPURS_ID)).thenReturn("https://365/spurs.png");
+
+        List<PlayerRecentMatch> matches = service.fromFixtures(SAKA_ID, "fixture", 0).orElseThrow();
+
+        assertThat(matches.get(0).getOpponentTeamPhotoUrl()).isEqualTo("https://365/chelsea-team.png");
+        assertThat(matches.get(1).getOpponentTeamPhotoUrl()).isEqualTo("https://365/spurs.png");
+        // no need to count players' badges for a team that has its own
+        verify(playerRepository, never()).findMostCommonClubPhotoUrlOfTeam(CHELSEA_ID);
+    }
+
+    @Test
     void shouldFallBackWithFewerThanFiveMatchesOnRecord() {
         when(matchRatingRepository.findTop5ByPlayerIdOrderByFixtureDateDesc(SAKA_ID))
                 .thenReturn(rows(CHELSEA_ID, SPURS_ID, CHELSEA_ID, SPURS_ID));

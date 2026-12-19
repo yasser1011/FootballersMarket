@@ -81,6 +81,22 @@ class FeaturedPlayerServiceTest {
     }
 
     @Test
+    void shouldShowTheBadgeOfAFixturePlayersTeam() {
+        when(playerMatchRatingRepository.findTop5OfCurrentRounds(TournamentCatalog.CHAMPIONS_LEAGUE_ID)).thenReturn(List.<Object[]>of(
+                row(1L, 9.1, 90, 40L, 50L)));
+        Player saka = player(1L, "Saka", 700);
+        saka.setTeamId(40L);
+        when(playerRepository.findAllById(any())).thenReturn(List.of(saka));
+        Team arsenal = new Team(40L, "Arsenal", null);
+        arsenal.setBadgeUrl("https://365/arsenal.png");
+        when(teamRepository.findAllById(any())).thenReturn(List.of(arsenal, new Team(50L, "Chelsea", null)));
+
+        FeaturedPlayer card = featuredPlayerService.getFeaturedPlayers().getFeaturedPlayers().get(0);
+
+        assertThat(card.getPlayerTeamImgUrl()).isEqualTo("https://365/arsenal.png");
+    }
+
+    @Test
     void shouldShowARatingWithOneDecimal() {
         when(playerMatchRatingRepository.findTop5OfCurrentRounds(TournamentCatalog.CHAMPIONS_LEAGUE_ID)).thenReturn(List.<Object[]>of(row(1L, 7.0, 90, 40L, 50L)));
         when(playerRepository.findAllById(any())).thenReturn(List.of(player(1L, "Saka", 700)));

@@ -1,5 +1,7 @@
 package com.yasser.footballersmarket.player;
 
+import com.yasser.footballersmarket.fixture.Team;
+import com.yasser.footballersmarket.fixture.TeamRepository;
 import com.yasser.footballersmarket.player.dto.PlayerDetailsResDto;
 import com.yasser.footballersmarket.playerstats.PlayerChampionsLeagueStats;
 import com.yasser.footballersmarket.playerstats.PlayerLeagueStats;
@@ -16,6 +18,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.persistence.EntityNotFoundException;
@@ -42,6 +46,7 @@ import static org.mockito.Mockito.when;
 class PlayerServiceDetailsTest {
     private static final Integer EXTERNAL_ID = 65760;
     private static final Long PLAYER_ID = 1100L;
+    private static final Long TEAM_ID = 165L;
 
     @Mock
     private PlayerRepository playerRepository;
@@ -54,6 +59,8 @@ class PlayerServiceDetailsTest {
     @Mock
     private PlayerRecentMatchService recentMatchService;
     @Mock
+    private TeamRepository teamRepository;
+    @Mock
     private PlatformTransactionManager transactionManager;
 
     private PlayerService playerService;
@@ -64,7 +71,7 @@ class PlayerServiceDetailsTest {
     @BeforeEach
     void setUp() {
         playerService = new PlayerService(playerRepository, playerLeagueStatsService, priceStrategy,
-                scoresService, recentMatchService, transactionManager);
+                scoresService, recentMatchService, teamRepository, transactionManager);
     }
 
     // ---- not in our db (a search result) ----
@@ -129,8 +136,23 @@ class PlayerServiceDetailsTest {
         assertThat(details.getLeagueStats().getRating()).isEqualTo(7.9);
         assertThat(details.getRecentMatches()).isEqualTo(theirLastFive);
         verify(playerLeagueStatsService).savePlayerLeagueStats(any());
-        // not flagged: his stored club stays
-        verify(playerRepository, never()).findById(any());
+    }
+
+    @Test
+    void shouldFollowTheClub365ReportsForASofascorePlayer() {
+        // not flagged, but the external service maintains him, club included: he can move too
+        Player sofascore = player("sofascore", 0);
+        givenStored(sofascore);
+        when(playerRepository.findById(PLAYER_ID)).thenReturn(Optional.of(sofascore));
+        givenExternal(external("Al Hilal", 7.9));
+        when(scoresService.clubPhotoUrl(77)).thenReturn("https://365/alhilal.png");
+
+        PlayerDetailsResDto details = playerService.getPlayerDetails(EXTERNAL_ID);
+
+        assertThat(sofascore.getSofascoreClub()).isEqualTo("Al Hilal");
+        assertThat(sofascore.getClubPhotoUrl()).isEqualTo("https://365/alhilal.png");
+        assertThat(details.getExternalServicePlayerClub()).isEqualTo("Al Hilal");
+        assertThat(details.getClubPhotoUrl()).isEqualTo("https://365/alhilal.png");
     }
 
     @Test
@@ -327,6 +349,68 @@ class PlayerServiceDetailsTest {
         verify(playerLeagueStatsService, never()).savePlayerLeagueStats(any());
     }
 
+    // ---- the club a player shows ----
+
+    @Test
+    void shouldShowTheTeamsNameAndBadgeForAFixturePlayer() {
+        // his stored club is stale (he moved, the fixtures only moved his team id)
+        Player fixture = player("fixture", 0);
+        fixture.setTeamId(TEAM_ID);
+        fixture.setClubPhotoUrl("https://365/arsenal.png");
+        when(teamRepository.findById(TEAM_ID)).thenReturn(Optional.of(team("Borussia Dortmund", "https://365/bvb.png")));
+
+        PlayerDetailsResDto details = playerService.convertPlayerEntityToPlayerDto(fixture);
+
+        assertThat(details.getExternalServicePlayerClub()).isEqualTo("Borussia Dortmund");
+        assertThat(details.getClubPhotoUrl()).isEqualTo("https://365/bvb.png");
+    }
+
+    @Test
+    void shouldKeepTheStoredBadgeWhileHisTeamHasNone() {
+        Player fixture = player("fixture", 0);
+        fixture.setTeamId(TEAM_ID);
+        fixture.setClubPhotoUrl("https://365/arsenal.png");
+        when(teamRepository.findById(TEAM_ID)).thenReturn(Optional.of(team("Arsenal", null)));
+
+        PlayerDetailsResDto details = playerService.convertPlayerEntityToPlayerDto(fixture);
+
+        assertThat(details.getExternalServicePlayerClub()).isEqualTo("Arsenal");
+        assertThat(details.getClubPhotoUrl()).isEqualTo("https://365/arsenal.png");
+    }
+
+    @Test
+    void shouldShowTheStoredClubOfAFlaggedPlayerNotTheTeamHeLeft() {
+        Player flagged = player("fixture", 4);
+        flagged.setTeamId(TEAM_ID);
+        flagged.setSofascoreClub("Al Hilal");
+        flagged.setClubPhotoUrl("https://365/alhilal.png");
+
+        PlayerDetailsResDto details = playerService.convertPlayerEntityToPlayerDto(flagged);
+
+        assertThat(details.getExternalServicePlayerClub()).isEqualTo("Al Hilal");
+        assertThat(details.getClubPhotoUrl()).isEqualTo("https://365/alhilal.png");
+        verify(teamRepository, never()).findById(any());
+    }
+
+    @Test
+    void shouldReadTheTeamsOfAHomeTablePageInOneQuery() {
+        Player first = player("fixture", 0);
+        first.setTeamId(TEAM_ID);
+        Player second = new Player(PLAYER_ID + 1, EXTERNAL_ID + 1, "Other", LocalDate.of(2000, 1, 1),
+                "Arsenal", "Arsenal", "fixture");
+        second.setLeagueStats(new PlayerLeagueStats(PLAYER_ID + 1, 1, 0, 3, 6.8, second));
+        second.setTeamId(TEAM_ID);
+        when(playerRepository.getHomePagePlayers(any())).thenReturn(new PageImpl<>(List.of(first, second)));
+        when(teamRepository.findAllById(any())).thenReturn(List.of(team("Borussia Dortmund", "https://365/bvb.png")));
+
+        Page<PlayerDetailsResDto> page = playerService.getHomePagePlayerData(0, false, null);
+
+        assertThat(page.getContent()).extracting(PlayerDetailsResDto::getExternalServicePlayerClub)
+                .containsExactly("Borussia Dortmund", "Borussia Dortmund");
+        verify(teamRepository, times(1)).findAllById(any());
+        verify(teamRepository, never()).findById(any());
+    }
+
     // ---- last ratings alone ----
 
     @Test
@@ -346,6 +430,12 @@ class PlayerServiceDetailsTest {
     }
 
     // ---- helpers ----
+
+    private Team team(String name, String badgeUrl) {
+        Team team = new Team(TEAM_ID, name, "https://api-football/logo.png");
+        team.setBadgeUrl(badgeUrl);
+        return team;
+    }
 
     private Player player(String updatedBy, int missedMatches) {
         return player(updatedBy, missedMatches, null);

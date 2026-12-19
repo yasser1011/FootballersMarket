@@ -70,16 +70,30 @@ public class FixtureSavingService {
     }
 
     // deduped by id: one club appears in many fixtures, so the same team would otherwise be
-    // written once per fixture it plays in
+    // written once per fixture it plays in. a club we have already is renamed in place, so its
+    // badge (not in the fixtures response) survives; only a club we never saw is a new row
     private List<Team> teamsReferencedBy(List<FixtureResponseDto.Response> fixtures) {
-        Map<Long, Team> teams = new HashMap<>();
+        Map<Long, Team> reported = new HashMap<>();
         for (FixtureResponseDto.Response fixture : fixtures) {
             var home = fixture.teams().home();
             var away = fixture.teams().away();
-            teams.putIfAbsent(home.id(), new Team(home.id(), home.name(), home.logo()));
-            teams.putIfAbsent(away.id(), new Team(away.id(), away.name(), away.logo()));
+            reported.putIfAbsent(home.id(), new Team(home.id(), home.name(), home.logo()));
+            reported.putIfAbsent(away.id(), new Team(away.id(), away.name(), away.logo()));
         }
-        return new ArrayList<>(teams.values());
+        Map<Long, Team> stored = teamRepository.findAllById(reported.keySet()).stream()
+                .collect(Collectors.toMap(Team::getId, team -> team));
+
+        List<Team> teams = new ArrayList<>();
+        for (Team now : reported.values()) {
+            Team existing = stored.get(now.getId());
+            if (existing == null) {
+                teams.add(now);
+            } else {
+                existing.rename(now.getName(), now.getLogoUrl());
+                teams.add(existing);
+            }
+        }
+        return teams;
     }
 
     private List<Fixture> newFixturesOnly(List<FixtureResponseDto.Response> fixtures,

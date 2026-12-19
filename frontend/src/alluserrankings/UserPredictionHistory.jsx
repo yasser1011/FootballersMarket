@@ -25,9 +25,14 @@ const fromClubItem = (item) => ({
   predictedAwayGoals: item.predictedAwayScore,
 });
 
-// a user's finished-game prediction history (settled only) in a scrollable panel. club picks in
-// club mode, world cup picks under /worldcup
-const UserPredictionHistory = ({ userId, username, worldCup = false }) => {
+const KINDS = [
+  { key: "club", label: "Club" },
+  { key: "worldcup", label: "World Cup" },
+];
+
+// a user's finished-game prediction history (settled only) in a scrollable panel, club or world
+// cup picks by the header's tabs (onKindChange; without it, no tabs)
+const UserPredictionHistory = ({ userId, username, worldCup = false, onKindChange }) => {
   const [status, setStatus] = useState(FETCH.IDLE);
   const [items, setItems] = useState([]);
 
@@ -64,27 +69,63 @@ const UserPredictionHistory = ({ userId, username, worldCup = false }) => {
       </div>
     );
   }
-  if (status === FETCH.LOADING) {
-    return (
+  const header = (
+    <div className="pred-history-header">
+      <div className="pred-history-title">
+        {username ? `${username}'s predictions` : "Predictions"}
+      </div>
+      {onKindChange && (
+        <div className="pred-history-tabs" role="tablist">
+          {KINDS.map((kind) => {
+            const active = (kind.key === "worldcup") === worldCup;
+            return (
+              <button
+                key={kind.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                className={`pred-history-tab${active ? " pred-history-tab-active" : ""}`}
+                onClick={() => onKindChange(kind.key)}
+              >
+                {kind.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  let body;
+  if (status === FETCH.LOADING || status === FETCH.IDLE) {
+    body = (
       <div className="pred-history-center">
         <CircularProgress />
       </div>
     );
+  } else if (status === FETCH.ERROR) {
+    body = <div className="pred-history-empty">Couldn't load predictions</div>;
+  } else if (items.length === 0) {
+    body = (
+      <div className="pred-history-empty">
+        {worldCup
+          ? "No finished World Cup predictions"
+          : "No finished club predictions yet"}
+      </div>
+    );
   }
-  if (status === FETCH.ERROR) {
-    return <div className="pred-history-empty">Couldn't load predictions</div>;
-  }
-  if (items.length === 0) {
+  if (body) {
     return (
-      <div className="pred-history-empty">No finished-game predictions yet</div>
+      <div className="pred-history">
+        {header}
+        {body}
+      </div>
     );
   }
 
   return (
     <div className="pred-history">
-      <div className="pred-history-title">
-        {username ? `${username}'s predictions` : "Predictions"}
-      </div>
+      {header}
       <div className="pred-history-list">
         {items.map((item) => {
           const bd = pointsBreakdown(item);

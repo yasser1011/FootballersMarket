@@ -187,12 +187,11 @@ class TransactionControllerTest extends BaseIntegrationTest {
         User userReturned = userService.findUserById(user1.getId());
         assertThat(userReturned.getPoints()).isEqualTo(user1.getPoints() - playerDetailsResDto.getPrice());
 
-        // verify new player is saved
-        Page<PlayerDetailsResDto> playersPageInDb = playerService.getHomePagePlayerData(0, false, null);
-        assertThat(playersPageInDb.getTotalElements()).isEqualTo(1);
-        PlayerDetailsResDto playerAdded = playersPageInDb.getContent().get(0);
-        assertThat(playerAdded.getExternalServicePlayerId()).isEqualTo(playerDetailsResDto.getExternalServicePlayerId());
+        // verify new player is saved -- not in the market table: only fixture-maintained players are
+        PlayerDetailsResDto playerAdded = playerService.getPlayerDetailsByExternalId(playerDetailsResDto.getExternalServicePlayerId());
+        assertThat(playerAdded).isNotNull();
         assertThat(playerAdded.getUpdatedBy()).isEqualTo("sofascore_buy");
+        assertThat(playerService.getHomePagePlayerData(0, false, null).getTotalElements()).isZero();
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.yasser.footballersmarket.seed;
 
+import com.yasser.footballersmarket.fixture.Team;
+import com.yasser.footballersmarket.fixture.TeamRepository;
 import com.yasser.footballersmarket.player.Player;
 import com.yasser.footballersmarket.player.PlayerRepository;
 import com.yasser.footballersmarket.playerstats.PendingPlayerRepository;
@@ -36,17 +38,20 @@ public class SeasonSeedWriter {
     private final PlayerChampionsLeagueStatsRepository championsLeagueStatsRepository;
     private final PendingPlayerRepository pendingPlayerRepository;
     private final PendingPlayerWriter pendingPlayerWriter;
+    private final TeamRepository teamRepository;
 
     public SeasonSeedWriter(SeasonSeedProgressRepository progressRepository, PlayerRepository playerRepository,
                             PlayerLeagueStatsRepository leagueStatsRepository,
                             PlayerChampionsLeagueStatsRepository championsLeagueStatsRepository,
-                            PendingPlayerRepository pendingPlayerRepository, PendingPlayerWriter pendingPlayerWriter) {
+                            PendingPlayerRepository pendingPlayerRepository, PendingPlayerWriter pendingPlayerWriter,
+                            TeamRepository teamRepository) {
         this.progressRepository = progressRepository;
         this.playerRepository = playerRepository;
         this.leagueStatsRepository = leagueStatsRepository;
         this.championsLeagueStatsRepository = championsLeagueStatsRepository;
         this.pendingPlayerRepository = pendingPlayerRepository;
         this.pendingPlayerWriter = pendingPlayerWriter;
+        this.teamRepository = teamRepository;
     }
 
     // once per season, before its first page: everyone's league and CL stats back to nothing (last
@@ -75,6 +80,9 @@ public class SeasonSeedWriter {
     @Transactional
     public void applyPage(Long leagueId, int page, int totalPages, SeedPage seedPage) {
         boolean championsLeague = CHAMPIONS_LEAGUE_ID.equals(leagueId);
+        // the clubs this page puts players at, first: a player shows his team's row, and a player
+        // created at a club without a badge gives it his (see PendingPlayerWriter)
+        if (!championsLeague) insertMissingTeams(seedPage);
 
         Map<Long, Player> players = playerRepository.findAllById(
                         seedPage.getUpdates().stream().map(SeedPage.Update::playerId).toList())
@@ -112,6 +120,23 @@ public class SeasonSeedWriter {
                 totalPages, seedPage.getUpdates().size(), seedPage.getCreates().size(), seedPage.getFlagged().size());
     }
 
+    // discovery only stores the clubs of the fixtures it has seen, so early in its life most of the
+    // seed's clubs have no row yet. an update carries rapid's club; a created player, the club he was
+    // identified at (rapid's name, no logo: discovery fills it once the club plays a stored fixture)
+    private void insertMissingTeams(SeedPage seedPage) {
+        Map<Long, Team> clubs = new java.util.LinkedHashMap<>();
+        for (SeedPage.Update update : seedPage.getUpdates()) {
+            if (update.club() != null && update.club().getId() != null) clubs.putIfAbsent(update.club().getId(), update.club());
+        }
+        for (SeedPage.Create create : seedPage.getCreates()) {
+            Player player = create.player();
+            if (player.getTeamId() != null) {
+                clubs.putIfAbsent(player.getTeamId(), new Team(player.getTeamId(), player.getRapidApiClub(), null));
+            }
+        }
+        clubs.values().forEach(club -> teamRepository.insertIfMissing(club.getId(), club.getName(), club.getLogoUrl()));
+    }
+
     @Transactional
     public void completeLeague(Long leagueId) {
         progressRepository.findById(leagueId).orElseThrow().complete(Instant.now());
@@ -140,7 +165,7 @@ public class SeasonSeedWriter {
             player.setRapidApiClub(update.club().getName());
         }
         player.setMissedMatches(0);
-        if (SOFASCORE.equals(player.getUpdatedBy())) player.setUpdatedBy(FIXTURE_MAINTAINED);
+        if (player.getUpdatedBy() == null || SOFASCORE.equals(player.getUpdatedBy())) player.setUpdatedBy(FIXTURE_MAINTAINED);
     }
 
     // his CL total replaces his CL row; his club and who maintains him are the league run's business

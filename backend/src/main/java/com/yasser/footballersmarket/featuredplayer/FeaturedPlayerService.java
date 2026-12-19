@@ -1,5 +1,6 @@
 package com.yasser.footballersmarket.featuredplayer;
 
+import com.yasser.footballersmarket.fixture.Team;
 import com.yasser.footballersmarket.fixture.TeamRepository;
 import com.yasser.footballersmarket.fixture.tournament.TournamentCatalog;
 import com.yasser.footballersmarket.player.Player;
@@ -73,10 +74,13 @@ public class FeaturedPlayerService {
         Map<Long, Player> players = new HashMap<>();
         playerRepository.findAllById(top.stream().map(row -> idOf(row[0])).collect(Collectors.toSet()))
                 .forEach(player -> players.put(player.getId(), player));
-        Map<Long, String> teamNames = new HashMap<>();
-        teamRepository.findAllById(top.stream().flatMap(row -> Stream.of(idOf(row[3]), idOf(row[4])))
+        // the match's two clubs, and each player's own (his badge, when he shows his team's club)
+        Map<Long, Team> teams = new HashMap<>();
+        teamRepository.findAllById(Stream.concat(
+                                top.stream().flatMap(row -> Stream.of(idOf(row[3]), idOf(row[4]))),
+                                players.values().stream().map(Player::getTeamId))
                         .filter(Objects::nonNull).collect(Collectors.toSet()))
-                .forEach(team -> teamNames.put(team.getId(), team.getName()));
+                .forEach(team -> teams.put(team.getId(), team));
 
         List<FeaturedPlayer> featured = new ArrayList<>();
         for (Object[] row : top) {
@@ -84,13 +88,19 @@ public class FeaturedPlayerService {
             if (player == null) continue; // deleted since: nothing to show for him
             FeaturedPlayer card = new FeaturedPlayer(player.getName(), player.getSofascoreId(),
                     ratingText(((Number) row[1]).doubleValue()), featured.size() + 1, null,
-                    teamNames.get(idOf(row[3])), teamNames.get(idOf(row[4])));
+                    nameOf(teams.get(idOf(row[3]))), nameOf(teams.get(idOf(row[4]))));
             // the same images his details page shows; the badge is his current club's
             card.setPlayerImgUrl(player.getPhotoUrl());
-            card.setPlayerTeamImgUrl(player.getClubPhotoUrl());
+            Team club = player.showsTeamClub() ? teams.get(player.getTeamId()) : null;
+            card.setPlayerTeamImgUrl(club != null && club.getBadgeUrl() != null
+                    ? club.getBadgeUrl() : player.getClubPhotoUrl());
             featured.add(card);
         }
         return new FeaturedPlayersResponse(featured);
+    }
+
+    private static String nameOf(Team team) {
+        return team == null ? null : team.getName();
     }
 
     private static Long idOf(Object column) {

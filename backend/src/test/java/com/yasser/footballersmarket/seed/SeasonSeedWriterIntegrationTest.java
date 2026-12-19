@@ -2,6 +2,7 @@ package com.yasser.footballersmarket.seed;
 
 import com.yasser.footballersmarket.fixture.Team;
 import com.yasser.footballersmarket.player.Player;
+import com.yasser.footballersmarket.fixture.TeamRepository;
 import com.yasser.footballersmarket.player.PlayerRepository;
 import com.yasser.footballersmarket.player.PlayerService;
 import com.yasser.footballersmarket.playerstats.PendingPlayer;
@@ -56,6 +57,8 @@ class SeasonSeedWriterIntegrationTest extends BaseIntegrationTest {
     private TransactionService transactionService;
     @Autowired
     private WorldCupPredictionRepository worldCupPredictionRepository;
+    @Autowired
+    private TeamRepository teamRepository;
     @Autowired
     private PlatformTransactionManager transactionManager;
 
@@ -140,6 +143,103 @@ class SeasonSeedWriterIntegrationTest extends BaseIntegrationTest {
         SeasonSeedProgress progress = progressRepository.findById(PREMIER_LEAGUE).orElseThrow();
         assertThat(progress.getLastPage()).isEqualTo(1);
         assertThat(progress.getTotalPages()).isEqualTo(3);
+    }
+
+    @Test
+    void shouldMakeAnOldPlayerWithNoMarkerFixtureMaintained() {
+        writer.startSeasonIfNeeded(2026, List.of(PREMIER_LEAGUE));
+        givenPlayer(1L, null, 6.0, null);
+        SeedPage page = new SeedPage();
+        page.getUpdates().add(new SeedPage.Update(1L, new PlayerLeagueStats(1, 0, 3, 6.8), new Team(ARSENAL, "Arsenal", null)));
+
+        writer.applyPage(PREMIER_LEAGUE, 1, 1, page);
+
+        assertThat(loaded(1L).getUpdatedBy()).isEqualTo("fixture");
+    }
+
+    @Test
+    void shouldCreateTheRowOfAClubWeHaveNoneFor() {
+        // discovery has not stored a fixture of this club yet
+        Long bologna = 900500L;
+        writer.startSeasonIfNeeded(2026, List.of(PREMIER_LEAGUE));
+        givenPlayer(1L, "fixture", 6.0, null);
+        SeedPage page = new SeedPage();
+        page.getUpdates().add(new SeedPage.Update(1L, new PlayerLeagueStats(1, 0, 3, 6.8),
+                new Team(bologna, "Bologna", "https://media.api-sports.io/football/teams/500.png")));
+
+        writer.applyPage(PREMIER_LEAGUE, 1, 1, page);
+
+        Team created = teamRepository.findById(bologna).orElseThrow();
+        assertThat(created.getName()).isEqualTo("Bologna");
+        assertThat(created.getLogoUrl()).isEqualTo("https://media.api-sports.io/football/teams/500.png");
+        assertThat(loaded(1L).getTeamId()).isEqualTo(bologna);
+    }
+
+    @Test
+    void shouldLeaveTheRowOfAClubWeHaveAsItIs() {
+        writer.startSeasonIfNeeded(2026, List.of(PREMIER_LEAGUE));
+        Team arsenal = new Team(ARSENAL, "Arsenal", "https://api-football/42.png");
+        arsenal.setBadgeUrl("https://365/arsenal.png");
+        teamRepository.save(arsenal);
+        givenPlayer(1L, "fixture", 6.0, null);
+        SeedPage page = new SeedPage();
+        page.getUpdates().add(new SeedPage.Update(1L, new PlayerLeagueStats(1, 0, 3, 6.8),
+                new Team(ARSENAL, "Arsenal FC", "https://other/42.png")));
+
+        writer.applyPage(PREMIER_LEAGUE, 1, 1, page);
+
+        Team kept = teamRepository.findById(ARSENAL).orElseThrow();
+        assertThat(kept.getName()).isEqualTo("Arsenal");
+        assertThat(kept.getLogoUrl()).isEqualTo("https://api-football/42.png");
+        assertThat(kept.getBadgeUrl()).isEqualTo("https://365/arsenal.png");
+    }
+
+    @Test
+    void shouldGiveAClubWithoutABadgeTheBadgeOfThePlayerCreatedThere() {
+        writer.startSeasonIfNeeded(2026, List.of(PREMIER_LEAGUE));
+        teamRepository.save(new Team(ARSENAL, "Arsenal", "https://api-football/42.png"));
+        Player created = newPlayer(7L, 2007, 7.1);
+        created.setClubPhotoUrl("https://365/arsenal.png");
+        SeedPage page = new SeedPage();
+        page.getCreates().add(new SeedPage.Create(created, null));
+
+        writer.applyPage(PREMIER_LEAGUE, 1, 1, page);
+
+        assertThat(teamRepository.findById(ARSENAL).orElseThrow().getBadgeUrl()).isEqualTo("https://365/arsenal.png");
+    }
+
+    @Test
+    void shouldCreateTheClubOfANewPlayerWithHisBadge() {
+        Long newClub = 900746L;
+        writer.startSeasonIfNeeded(2026, List.of(PREMIER_LEAGUE));
+        Player created = newPlayer(7L, 2007, 7.1);
+        created.setTeamId(newClub);
+        created.setRapidApiClub("Sunderland");
+        created.setClubPhotoUrl("https://365/sunderland.png");
+        SeedPage page = new SeedPage();
+        page.getCreates().add(new SeedPage.Create(created, null));
+
+        writer.applyPage(PREMIER_LEAGUE, 1, 1, page);
+
+        Team club = teamRepository.findById(newClub).orElseThrow();
+        assertThat(club.getName()).isEqualTo("Sunderland");
+        assertThat(club.getBadgeUrl()).isEqualTo("https://365/sunderland.png");
+    }
+
+    @Test
+    void shouldNotReplaceABadgeTheClubHasAlready() {
+        writer.startSeasonIfNeeded(2026, List.of(PREMIER_LEAGUE));
+        Team arsenal = new Team(ARSENAL, "Arsenal", "https://api-football/42.png");
+        arsenal.setBadgeUrl("https://365/arsenal.png");
+        teamRepository.save(arsenal);
+        Player created = newPlayer(7L, 2007, 7.1);
+        created.setClubPhotoUrl("https://365/arsenal-women.png");
+        SeedPage page = new SeedPage();
+        page.getCreates().add(new SeedPage.Create(created, null));
+
+        writer.applyPage(PREMIER_LEAGUE, 1, 1, page);
+
+        assertThat(teamRepository.findById(ARSENAL).orElseThrow().getBadgeUrl()).isEqualTo("https://365/arsenal.png");
     }
 
     @Test
