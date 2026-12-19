@@ -54,6 +54,7 @@ class FeaturedPlayerIntegrationTest extends BaseIntegrationTest {
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
     private final List<Long> fixtureIds = new ArrayList<>();
+    private static final long PLAYER_ID_BASE = 7_700_000L;
     private final List<Long> playerIds = new ArrayList<>();
     private final Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
 
@@ -170,13 +171,16 @@ class FeaturedPlayerIntegrationTest extends BaseIntegrationTest {
         return id;
     }
 
-    // a rating for player p<n> (created on first use) in that fixture
-    private void rating(long playerId, long fixtureId, double rating, int minutes) {
+    // a rating for player p<n> (created on first use) in that fixture. stored under an id of this
+    // class alone: other classes leave rows (holdings, transactions) pointing at players 1, 2, ...,
+    // which would block the delete of a player of ours with the same id
+    private void rating(long n, long fixtureId, double rating, int minutes) {
         Fixture fixture = fixtureRepository.findById(fixtureId).orElseThrow();
+        long playerId = PLAYER_ID_BASE + n;
         if (!playerIds.contains(playerId)) {
-            Player player = new Player(playerId, (int) (700 + playerId), "p" + playerId, null, "Club", "Club", "fixture");
-            player.setPhotoUrl("photo-" + playerId);
-            player.setClubPhotoUrl("badge-" + playerId);
+            Player player = new Player(playerId, (int) (700 + n), "p" + n, null, "Club", "Club", "fixture");
+            player.setPhotoUrl("photo-" + n);
+            player.setClubPhotoUrl("badge-" + n);
             playerRepository.save(player);
             playerIds.add(playerId);
         }
