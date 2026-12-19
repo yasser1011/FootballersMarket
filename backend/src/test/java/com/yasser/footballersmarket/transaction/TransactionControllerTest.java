@@ -23,6 +23,7 @@ import com.yasser.footballersmarket.user.User;
 import com.yasser.footballersmarket.user.UserService;
 import com.yasser.footballersmarket.worldcup.WorldCupFixtureRepository;
 import com.yasser.footballersmarket.worldcup.WorldCupPredictionRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,6 +84,13 @@ class TransactionControllerTest extends BaseIntegrationTest {
 
     @BeforeEach
     void setUp() {
+        cleanUp();
+    }
+
+    // after each test too: its holdings point at players with small ids (1, 2) that other test
+    // classes create and delete as well, and a holding left behind blocks their delete
+    @AfterEach
+    void cleanUp() {
         playerUserCurrentBoughtService.deleteAll();
         transactionService.deleteAll();
         worldCupPredictionRepository.deleteAll(); // predictions FK usr -> clear before deleting users
