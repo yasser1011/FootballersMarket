@@ -46,7 +46,7 @@ public class SecurityConfig {
                         // club predictions: the fixture card and anyone's settled history are public
                         "/api/fixtures/**", "/api/predictions/user/**",
                         // a user as the rankings show him: his settled picks and his squad
-                        "/api/users/*/prediction-history", "/api/users/*/squad")
+                        "/api/users/*/prediction-history", "/api/users/*/squad", "/actuator/health", "/actuator/health/**")
                 // doesn't ignore filters it passes the filter then allows the request
                 .permitAll()
                 .anyRequest()
