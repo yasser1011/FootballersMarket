@@ -168,8 +168,10 @@ public class SeasonSeedJob {
             }
             // a league not started yet must fit whole in this run, so all its pages come from the
             // same few minutes: across days new players join the list and shift who is on which
-            // page, and someone could be skipped. otherwise left for tomorrow
-            if (lastPage == 0 && page == 1 && totalPages > budget) {
+            // page, and someone could be skipped. otherwise left for tomorrow.
+            // not the CL: its list (94 pages) is longer than a run can ever be, and it changes only on
+            // CL matchdays, so it runs across days -- finishing it before the next matchday is on us
+            if (lastPage == 0 && page == 1 && totalPages > budget && !CHAMPIONS_LEAGUE_ID.equals(leagueId)) {
                 logger.info("season seed: league {} needs {} pages, {} left in this run -- tomorrow",
                         leagueId, totalPages, budget);
                 return -1;

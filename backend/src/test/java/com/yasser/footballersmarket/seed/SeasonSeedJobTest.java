@@ -293,6 +293,29 @@ class SeasonSeedJobTest {
     }
 
     @Test
+    void shouldStartTheChampionsLeagueEvenWhenItDoesNotFitAndFinishItNextRun() {
+        progress.put(CHAMPIONS_LEAGUE, new SeasonSeedProgress(CHAMPIONS_LEAGUE, 2026));
+        done(PREMIER_LEAGUE);
+        givenPages(CHAMPIONS_LEAGUE, page(1, 3, someone(1L, CHAMPIONS_LEAGUE)),
+                page(2, 3, someone(2L, CHAMPIONS_LEAGUE)), page(3, 3, someone(3L, CHAMPIONS_LEAGUE)));
+        doAnswer(call -> {
+            progress.get(CHAMPIONS_LEAGUE).pageWritten(call.getArgument(1), call.getArgument(2));
+            return null;
+        }).when(writer).applyPage(eq(CHAMPIONS_LEAGUE), anyInt(), anyInt(), any());
+
+        job(2).run();
+
+        verify(writer).applyPage(eq(CHAMPIONS_LEAGUE), eq(1), eq(3), any());
+        verify(writer).applyPage(eq(CHAMPIONS_LEAGUE), eq(2), eq(3), any());
+        verify(writer, never()).completeLeague(any());
+
+        job(2).run();
+
+        verify(writer).applyPage(eq(CHAMPIONS_LEAGUE), eq(3), eq(3), any());
+        verify(writer).completeLeague(CHAMPIONS_LEAGUE);
+    }
+
+    @Test
     void shouldResumeALeagueFromItsNextPage() {
         progress.get(PREMIER_LEAGUE).pageWritten(4, 6);
         givenPages(PREMIER_LEAGUE, null, null, null, null,
