@@ -79,3 +79,21 @@ jobs:
             docker image prune -f &&
             docker run -d --name footballersmarketapi -p 8083:8083 --env-file .env -v ./logs:/footballersmarketapp/logs --net footballers-market-network footballersmarketbackend:1.0 &&
             docker ps"
+
+      # the deploy passes only once the new container says it can serve (started + db reachable).
+      # the loop runs on the server ('EOF' quoted, so $i is not filled in by the runner)
+      - name: wait until the backend is ready
+        run: |
+          ssh -i ~/.ssh/aws_key.pem ${{secrets.AWS_SERVER_USER}}@${{secrets.AWS_SERVER_IP}} 'bash -s' << 'EOF'
+            for i in $(seq 1 24); do
+              if curl -fs http://localhost:8083/actuator/health/readiness > /dev/null; then
+                echo "backend is ready (try $i)"
+                exit 0
+              fi
+              echo "not ready yet (try $i), waiting 5s"
+              sleep 5
+            done
+            echo "backend not ready after 2 minutes"
+            docker ps -a --filter name=footballersmarketapi
+            exit 1
+          EOF
